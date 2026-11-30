@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simulator Standards Planner</title>
+<meta name="description" content="Answer six questions and get a one-page plan of the standards to follow and a cost estimate for your medical training simulator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="masthead no-print">
+  <a class="brand" href="./" aria-label="Simulator Standards Planner, start over">
+    <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 29 16 16 29 3 16Z" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M16 10v12M10 16h12" stroke="currentColor" stroke-width="2.4"/></svg>
+    <span>Simulator Standards Planner</span>
+  </a>
+  <span id="test-badge" class="test-badge" hidden>Test session</span>
+</header>
+<main class="shell">
+  <nav class="path no-print" id="path" aria-label="Your decision path"></nav>
+  <section class="stage" id="stage" tabindex="-1" aria-live="polite"></section>
+</main>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -154,6 +154,17 @@ a { color: inherit; }
 .banner p { margin: 0; font-size: 0.93rem; }
 .banner-warn { border-color: var(--s-amber); background: #F7EBCD; }
 .banner-ok { border-color: var(--s-teal); }
+.banner-min p { margin: 0 0 8px; }
+.banner-min p:last-child { margin-bottom: 0; }
+.min-head { font-size: 1rem !important; }
+.min-group { margin: 10px 0 4px !important; font-weight: 600; }
+.min-list { list-style: none; margin: 0 0 8px; padding: 0; font-size: 0.88rem; }
+.min-list li { display: flex; justify-content: space-between; gap: 16px; padding: 3px 0; border-bottom: 1px dotted rgba(16, 46, 51, 0.25); }
+.min-list em { font-style: normal; color: var(--s-soft); }
+.min-list b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.min-note { font-size: 0.82rem !important; color: var(--s-soft); }
+.cost-split { font-size: 0.8rem; font-weight: 600; color: var(--s-ink); margin-bottom: 2px; }
+.budget-level.is-low { color: var(--ink); font-weight: 600; border-left: 3px solid var(--amber); padding-left: 10px; }
 
 .cost-block { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; align-items: center; margin: 20px 0 6px; padding: 18px 0; border-top: 1.5px solid var(--s-ink); border-bottom: 1px solid var(--s-rule); }
 .cost-figure { display: flex; flex-direction: column; }
@@ -274,6 +285,9 @@ a { color: inherit; }
   .answer-chip { font-size: 7.5pt; padding: 1px 6px; }
   .banner { margin-top: 8px; padding: 6px 10px; }
   .banner p { font-size: 8pt; }
+  .banner-min p { margin: 0 0 2px; font-size: 7.5pt !important; }
+  .min-group { margin: 3px 0 1px !important; }
+  .min-list, .min-why { display: none; } /* the same items are listed under "Must do" below */
   .cost-block { margin: 8px 0 2px; padding: 8px 0; grid-template-columns: 150px 1fr; gap: 16px; }
   .cost-num { font-size: 20pt; }
   .seg { animation: none; }

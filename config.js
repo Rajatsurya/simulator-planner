@@ -18,7 +18,7 @@
    ===================================================================== */
 
 const ASSUMPTIONS = {
-  incentivePerParticipant: 50, // USD gift card per usability-test participant (team assumption)
+  incentivePerParticipant: 50, // USD gift card per test participant. ESTIMATE: the real amount (or none) is set by each team's IRB
   formativeParticipants: 6,    // Wiklund et al. Ch. 6: 5–8 people per user group for a formative test
   summativeParticipants: 15,   // Wiklund et al. Ch. 6: at least 15 per user group for a summative test
   pilotLearners: 4,            // INACSL Simulation Design, Criterion 11: pilot test before full use
@@ -167,12 +167,12 @@ const RECOMMENDATIONS = [
   { id: "formative", title: `Run a small formative usability test (${A.formativeParticipants} users)`,
     why: "Watch real users try it early; fix what trips them up before the final build.",
     refs: ["wiklund", "fda-hf", "iec62366"], cost: A.incentivePerParticipant * A.formativeParticipants,
-    category: "testing", tier: "core", costNote: `${A.formativeParticipants} × $${A.incentivePerParticipant} incentive` },
+    category: "testing", tier: "core", costNote: `${A.formativeParticipants} × $${A.incentivePerParticipant} incentive (estimate; your IRB sets the amount)` },
 
   { id: "pilot", title: `Pilot test with ${A.pilotLearners} learners before full use`,
     why: "A pilot catches problems in timing, instructions, and scoring (Simulation Design, Criterion 11).",
     refs: ["inacsl-design"], cost: A.incentivePerParticipant * A.pilotLearners,
-    category: "testing", tier: "core", costNote: `${A.pilotLearners} × $${A.incentivePerParticipant} incentive` },
+    category: "testing", tier: "core", costNote: `${A.pilotLearners} × $${A.incentivePerParticipant} incentive (estimate; your IRB sets the amount)` },
 
   { id: "iec-buy", title: "Buy IEC 62366-1 to follow the full usability process",
     why: "The international standard for usability engineering of medical devices.",
@@ -217,7 +217,7 @@ const RECOMMENDATIONS = [
     why: "If scores count, show the simulator measures the real skill before relying on it.",
     refs: ["harris", "wiklund", "inacsl-eval"], cost: A.incentivePerParticipant * A.summativeParticipants,
     category: "testing", tier: "important", tierWhen: [{ when: { purpose: ["assess"] }, tier: "core" }],
-    costNote: `${A.summativeParticipants} × $${A.incentivePerParticipant} incentive` },
+    costNote: `${A.summativeParticipants} × $${A.incentivePerParticipant} incentive (estimate; your IRB sets the amount)` },
 
   { id: "purpose-unsure", when: { purpose: ["unsure"] },
     title: "Decide whether this is for practice, testing, or both",
@@ -355,39 +355,39 @@ const HARDWARE_CATEGORIES = ["build", "realism", "sense", "feedback"];
    edition or date, and a source link)
    ------------------------------------------------------------------- */
 const REFERENCES = {
-  "inacsl-design":   { title: "Healthcare Simulation Standards of Best Practice: Simulation Design", publisher: "INACSL, Clinical Simulation in Nursing 58", date: "2021", url: "https://doi.org/10.1016/j.ecns.2021.08.009", access: "free" },
-  "inacsl-outcomes": { title: "Healthcare Simulation Standards of Best Practice: Outcomes and Objectives", publisher: "INACSL, Clinical Simulation in Nursing", date: "2021", url: "https://doi.org/10.1016/j.ecns.2021.08.013", access: "free" },
-  "inacsl-debrief":  { title: "Healthcare Simulation Standards of Best Practice: The Debriefing Process", publisher: "INACSL, Clinical Simulation in Nursing 105", date: "2025 revision", url: "https://doi.org/10.1016/j.ecns.2025.101775", access: "free" },
-  "inacsl-ops":      { title: "Healthcare Simulation Standards of Best Practice: Operations", publisher: "INACSL, Clinical Simulation in Nursing", date: "2021", url: "https://doi.org/10.1016/j.ecns.2021.08.012", access: "free" },
-  "inacsl-eval":     { title: "Healthcare Simulation Standards of Best Practice: Evaluation of Learning and Performance", publisher: "INACSL, Clinical Simulation in Nursing 58", date: "2021", url: "https://doi.org/10.1016/j.ecns.2021.08.016", access: "free" },
-  "aspih":           { title: "The ASPiH Standards 2023", publisher: "Association for Simulated Practice in Healthcare", date: "2023", url: "https://www.qub.ac.uk/sites/intersim/PDFFileStore/ASPiH-Standards-2023-CDN-Final.pdf", access: "free" },
-  "iec62366":        { title: "IEC 62366-1:2015+AMD1:2020 Usability engineering for medical devices", publisher: "International Electrotechnical Commission", date: "2020", url: "https://webstore.iec.ch/en/publication/21863", access: "paid" },
-  "fda-hf":          { title: "Applying Human Factors and Usability Engineering to Medical Devices", publisher: "U.S. Food and Drug Administration (guidance)", date: "2016", url: "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/applying-human-factors-and-usability-engineering-medical-devices", access: "free" },
-  "he75":            { title: "ANSI/AAMI HE75:2025 Human factors engineering: Design of medical devices", publisher: "AAMI", date: "2025", url: "https://aami.org/news/medical-device-human-factors-standard-updated-first-since-2009/", access: "paid" },
-  "iec60601-1-8":    { title: "IEC 60601-1-8:2006+AMD1:2012+AMD2:2020 Alarm systems in medical electrical equipment", publisher: "International Electrotechnical Commission", date: "2020", url: "https://webstore.iec.ch/publication/2598", access: "paid" },
-  "wiklund":         { title: "Usability Testing of Medical Devices, Ch. 6: Types of tests", publisher: "Wiklund, Kendler & Strochlic, CRC Press, 2nd ed.", date: "2016", url: "https://doi.org/10.1201/b19082", access: "library" },
-  "cook":            { title: "Comparative effectiveness of instructional design features in simulation-based education", publisher: "Cook et al., Medical Teacher 35(1)", date: "2013", url: "https://doi.org/10.3109/0142159X.2012.714886", access: "library" },
-  "issenberg":       { title: "Features and uses of high-fidelity medical simulations that lead to effective learning", publisher: "Issenberg et al., Medical Teacher 27(1)", date: "2005", url: "https://doi.org/10.1080/01421590500046924", access: "library" },
-  "hamstra":         { title: "Reconsidering fidelity in simulation-based training", publisher: "Hamstra et al., Academic Medicine 89(3)", date: "2014", url: "https://doi.org/10.1097/ACM.0000000000000130", access: "library" },
-  "harris":          { title: "A framework for the testing and validation of simulated environments", publisher: "Harris et al., Frontiers in Psychology 11", date: "2020", url: "https://doi.org/10.3389/fpsyg.2020.00605", access: "free" },
-  "hatala":          { title: "Feedback for simulation-based procedural skills training: a meta-analysis", publisher: "Hatala et al., Advances in Health Sciences Education 19(2)", date: "2014", url: "https://doi.org/10.1007/s10459-013-9462-8", access: "library" },
-  "oppici":          { title: "How does the modality of delivering force feedback influence the performance and learning of surgical suturing skills? We don't know, but we better find out! A review", publisher: "Oppici et al., Surgical Endoscopy 37(4)", date: "2023", url: "https://doi.org/10.1007/s00464-022-09740-7", access: "library" },
-  "aha-edu":         { title: "Part 12: Resuscitation Education Science (2025 Guidelines)", publisher: "American Heart Association, Circulation 152", date: "2025", url: "https://doi.org/10.1161/CIR.0000000000001374", access: "free" },
-  "rooney":          { title: "An approach to value-based simulator selection: the Simulator Value Index tool", publisher: "Rooney et al., Surgery 163", date: "2018", url: "https://doi.org/10.1016/j.surg.2017.11.010", access: "library" },
-  "xr-bls":          { title: "Development of an extended reality simulator for basic life support training", publisher: "Lee et al., IEEE J Transl Eng Health Med 10", date: "2022", url: "https://doi.org/10.1109/JTEHM.2022.3152365", access: "free" },
-  "vmodel":          { title: "Building low-cost simulators for invasive ultrasound-guided procedures using the V-model", publisher: "Johnsson et al., Advances in Simulation", date: "2023", url: "https://doi.org/10.1186/s41077-023-00254-3", access: "free" },
-  "lapkaans":        { title: "LAPKaans: tool-motion tracking and gripping force-sensing laparoscopic training system", publisher: "Olivas-Alanis et al., Sensors 20(23)", date: "2020", url: "https://doi.org/10.3390/s20236937", access: "free" },
-  "lowfi-vr":        { title: "A low-fidelity virtual reality prototype for central venous catheterization training", publisher: "Proc. Human Factors and Ergonomics Society 66(1)", date: "2022", url: "https://doi.org/10.1177/1071181322661255", access: "free" },
-  "midas":           { title: "The MIDAS touch: frameworks for procedural model innovation and validation", publisher: "Stapleton et al., AEM Education and Training 8(S1)", date: "2024", url: "https://doi.org/10.1002/aet2.10980", access: "free" }
+  "inacsl-design":   { short: "INACSL Simulation Design standard", title: "Healthcare Simulation Standards of Best Practice: Simulation Design", publisher: "INACSL, Clinical Simulation in Nursing 58", date: "2021", url: "https://doi.org/10.1016/j.ecns.2021.08.009", access: "free" },
+  "inacsl-outcomes": { short: "INACSL Outcomes and Objectives standard", title: "Healthcare Simulation Standards of Best Practice: Outcomes and Objectives", publisher: "INACSL, Clinical Simulation in Nursing", date: "2021", url: "https://doi.org/10.1016/j.ecns.2021.08.013", access: "free" },
+  "inacsl-debrief":  { short: "INACSL Debriefing standard", title: "Healthcare Simulation Standards of Best Practice: The Debriefing Process", publisher: "INACSL, Clinical Simulation in Nursing 105", date: "2025 revision", url: "https://doi.org/10.1016/j.ecns.2025.101775", access: "free" },
+  "inacsl-ops":      { short: "INACSL Operations standard", title: "Healthcare Simulation Standards of Best Practice: Operations", publisher: "INACSL, Clinical Simulation in Nursing", date: "2021", url: "https://doi.org/10.1016/j.ecns.2021.08.012", access: "free" },
+  "inacsl-eval":     { short: "INACSL Evaluation standard", title: "Healthcare Simulation Standards of Best Practice: Evaluation of Learning and Performance", publisher: "INACSL, Clinical Simulation in Nursing 58", date: "2021", url: "https://doi.org/10.1016/j.ecns.2021.08.016", access: "free" },
+  "aspih":           { short: "ASPiH Standards 2023", title: "The ASPiH Standards 2023", publisher: "Association for Simulated Practice in Healthcare", date: "2023", url: "https://www.qub.ac.uk/sites/intersim/PDFFileStore/ASPiH-Standards-2023-CDN-Final.pdf", access: "free" },
+  "iec62366":        { short: "IEC 62366-1", title: "IEC 62366-1:2015+AMD1:2020 Usability engineering for medical devices", publisher: "International Electrotechnical Commission", date: "2020", url: "https://webstore.iec.ch/en/publication/21863", access: "paid" },
+  "fda-hf":          { short: "FDA human factors guidance", title: "Applying Human Factors and Usability Engineering to Medical Devices", publisher: "U.S. Food and Drug Administration (guidance)", date: "2016", url: "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/applying-human-factors-and-usability-engineering-medical-devices", access: "free" },
+  "he75":            { short: "AAMI HE75", title: "ANSI/AAMI HE75:2025 Human factors engineering: Design of medical devices", publisher: "AAMI", date: "2025", url: "https://aami.org/news/medical-device-human-factors-standard-updated-first-since-2009/", access: "paid" },
+  "iec60601-1-8":    { short: "IEC 60601-1-8", title: "IEC 60601-1-8:2006+AMD1:2012+AMD2:2020 Alarm systems in medical electrical equipment", publisher: "International Electrotechnical Commission", date: "2020", url: "https://webstore.iec.ch/publication/2598", access: "paid" },
+  "wiklund":         { short: "Wiklund et al.", title: "Usability Testing of Medical Devices, Ch. 6: Types of tests", publisher: "Wiklund, Kendler & Strochlic, CRC Press, 2nd ed.", date: "2016", url: "https://doi.org/10.1201/b19082", access: "library" },
+  "cook":            { short: "Cook et al.", title: "Comparative effectiveness of instructional design features in simulation-based education", publisher: "Cook et al., Medical Teacher 35(1)", date: "2013", url: "https://doi.org/10.3109/0142159X.2012.714886", access: "library" },
+  "issenberg":       { short: "Issenberg et al.", title: "Features and uses of high-fidelity medical simulations that lead to effective learning", publisher: "Issenberg et al., Medical Teacher 27(1)", date: "2005", url: "https://doi.org/10.1080/01421590500046924", access: "library" },
+  "hamstra":         { short: "Hamstra et al.", title: "Reconsidering fidelity in simulation-based training", publisher: "Hamstra et al., Academic Medicine 89(3)", date: "2014", url: "https://doi.org/10.1097/ACM.0000000000000130", access: "library" },
+  "harris":          { short: "Harris et al.", title: "A framework for the testing and validation of simulated environments", publisher: "Harris et al., Frontiers in Psychology 11", date: "2020", url: "https://doi.org/10.3389/fpsyg.2020.00605", access: "free" },
+  "hatala":          { short: "Hatala et al.", title: "Feedback for simulation-based procedural skills training: a meta-analysis", publisher: "Hatala et al., Advances in Health Sciences Education 19(2)", date: "2014", url: "https://doi.org/10.1007/s10459-013-9462-8", access: "library" },
+  "oppici":          { short: "Oppici et al.", title: "How does the modality of delivering force feedback influence the performance and learning of surgical suturing skills? We don't know, but we better find out! A review", publisher: "Oppici et al., Surgical Endoscopy 37(4)", date: "2023", url: "https://doi.org/10.1007/s00464-022-09740-7", access: "library" },
+  "aha-edu":         { short: "AHA 2025 guidelines", title: "Part 12: Resuscitation Education Science (2025 Guidelines)", publisher: "American Heart Association, Circulation 152", date: "2025", url: "https://doi.org/10.1161/CIR.0000000000001374", access: "free" },
+  "rooney":          { short: "Rooney et al.", title: "An approach to value-based simulator selection: the Simulator Value Index tool", publisher: "Rooney et al., Surgery 163", date: "2018", url: "https://doi.org/10.1016/j.surg.2017.11.010", access: "library" },
+  "xr-bls":          { short: "Lee et al.", title: "Development of an extended reality simulator for basic life support training", publisher: "Lee et al., IEEE J Transl Eng Health Med 10", date: "2022", url: "https://doi.org/10.1109/JTEHM.2022.3152365", access: "free" },
+  "vmodel":          { short: "Johnsson et al. (V-model)", title: "Building low-cost simulators for invasive ultrasound-guided procedures using the V-model", publisher: "Johnsson et al., Advances in Simulation", date: "2023", url: "https://doi.org/10.1186/s41077-023-00254-3", access: "free" },
+  "lapkaans":        { short: "LAPKaans", title: "LAPKaans: tool-motion tracking and gripping force-sensing laparoscopic training system", publisher: "Olivas-Alanis et al., Sensors 20(23)", date: "2020", url: "https://doi.org/10.3390/s20236937", access: "free" },
+  "lowfi-vr":        { short: "Gonzalez-Vargas et al.", title: "A low-fidelity virtual reality prototype for central venous catheterization training", publisher: "Proc. Human Factors and Ergonomics Society 66(1)", date: "2022", url: "https://doi.org/10.1177/1071181322661255", access: "free" },
+  "midas":           { short: "MIDAS frameworks", title: "The MIDAS touch: frameworks for procedural model innovation and validation", publisher: "Stapleton et al., AEM Education and Training 8(S1)", date: "2024", url: "https://doi.org/10.1002/aet2.10980", access: "free" }
 };
 
-/* Example answers for the "see an example" button (neonatal PPV trainer). */
 /* Team shown on the start screen. Edit names here. */
 const TEAM = {
   name: "Medical Simulator Team",
   members: ["Amy Lang", "Jake Freed", "Rajatsurya M"],
 };
 
+/* Example answers for the "see an example" button (neonatal PPV trainer). */
 const EXAMPLE_ANSWERS = { learner: "novice", purpose: "practice", build: "physical", base: "existing", skill: "force", realism: "moderate", feedback: "both" };
 
 window.SIMTOOL = { ASSUMPTIONS, BUDGET_LEVELS, BUDGET_CHIPS, QUESTIONS, TITLE_PARTS, RECOMMENDATIONS, CATEGORIES, HARDWARE_CATEGORIES, REFERENCES, EXAMPLE_ANSWERS, TEAM };

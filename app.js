@@ -61,6 +61,30 @@
   }
   const total = (items) => items.filter((i) => !i.dropped).reduce((s, i) => s + i.amount, 0);
 
+  /* Lowest budget a plan can run on: its must-do (core) items, which are never dropped. */
+  const coreItems = (answers) => buildPlan(answers).filter((i) => i.tier === "core" && i.amount > 0);
+  const minimumBudget = (answers) => coreItems(answers).reduce((s, i) => s + i.amount, 0);
+  /* Lowest budget for ANY plan: must-do items every plan includes, whatever the answers. */
+  const absoluteFloor = () => C.RECOMMENDATIONS.filter((r) => !r.when && r.tier === "core" && typeof r.cost === "number")
+    .reduce((s, r) => s + r.cost, 0);
+  /* Split a set of items into building, testing, and standards money. */
+  function costSplit(items) {
+    const s = { build: 0, testing: 0, standards: 0 };
+    items.filter((i) => !i.dropped).forEach((i) => {
+      if (i.category === "testing") s.testing += i.amount;
+      else if (i.category === "standards") s.standards += i.amount;
+      else s.build += i.amount;
+    });
+    return s;
+  }
+  function splitText(items) {
+    const s = costSplit(items);
+    const parts = [`Building ${money.format(s.build)}`, `Testing ${money.format(s.testing)}`];
+    if (s.standards) parts.push(`Standards ${money.format(s.standards)}`);
+    return parts.join(" · ");
+  }
+  const refNames = (refs) => refs.map((k) => C.REFERENCES[k] && C.REFERENCES[k].short).filter(Boolean).join(", ");
+
   function classifyBudget(b) {
     return C.BUDGET_LEVELS.find((l) => b < l.below) || C.BUDGET_LEVELS[C.BUDGET_LEVELS.length - 1];
   }
@@ -279,7 +303,7 @@
     const today = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
 
     return `<article class="sheet sheet-${kind}" aria-label="${kind === "budget" ? "Budget plan" : "Full plan"}">
-      <div class="sheet-tab">${kind === "budget" ? `Budget plan: ${esc(level.name)} budget` : "Full plan"}</div>
+      <div class="sheet-tab">${kind === "budget" ? (total(items) > budget ? "Budget too low" : `Budget plan: ${esc(level.name)} budget`) : "Full plan"}</div>
       <header class="sheet-head">
         <h2 class="sheet-title">${esc(reportTitle(state.answers))}</h2>
         <p class="sheet-date">${today}</p>
@@ -287,14 +311,15 @@
       <ul class="answer-chips" aria-label="Your answers (select one to change it)">${chips}</ul>
       ${banner || ""}
       <section class="cost-block">
-        <div class="cost-figure"><span class="cost-label">${kind === "budget" ? "Budget plan cost" : "Estimated cost"}</span><strong class="cost-num">${money.format(t)}</strong>
+        <div class="cost-figure"><span class="cost-label">${kind === "budget" ? (t > budget ? "Lowest possible cost" : "Budget plan cost") : "Estimated cost"}</span><strong class="cost-num">${money.format(t)}</strong>
+        <span class="cost-split">${splitText(items)}</span>
         <span class="cost-sub">${kind === "budget" ? `Your budget: ${money.format(budget)} (${esc(level.name)}, ${levelRangeText(level)})` : "Planning estimate following every recommendation"}</span></div>
         <div class="cost-ruler">${rulerHTML(items, budget)}</div>
       </section>
       ${unsureCount ? `<p class="partial-note">You answered “Not sure” ${unsureCount === 1 ? "once" : unsureCount + " times"}. Those answers add a first step instead of a cost, so the estimate may rise once you decide.</p>` : ""}
       <div class="groups">${groups}</div>
       <section class="refs"><h3>References</h3><ol class="ref-list">${refs}</ol></section>
-      <p class="fine">Costs are team planning estimates for parts, test incentives, and paid standards. They exclude your team’s time. Edit them in config.js. Simulator Standards Planner, DESCI 599, University of Michigan.</p>
+      <p class="fine">Costs are team planning estimates for parts, test incentives, and paid standards. Incentives are estimates; your IRB sets the actual amount. Costs exclude your team’s time. Edit them in config.js. Simulator Standards Planner, DESCI 599, University of Michigan.</p>
     </article>`;
   }
 
@@ -320,7 +345,7 @@
     return `<div class="budget">
       <p class="q-step">Budget check</p>
       <h2 class="q-title">Does ${money.format(t)} fit your budget?</h2>
-      <p class="q-help">That is the cost of following every recommendation in your full plan.</p>
+      <p class="q-help">That is the cost of following every recommendation in your full plan. The lowest budget this plan can run on is ${money.format(minimumBudget(state.answers))}, the cost of its must-do items.</p>
       <div class="yn" role="radiogroup" aria-label="Does the plan fit your budget?">
         <button class="opt ${state.budgetFits === true ? "is-selected" : ""}" role="radio" aria-checked="${state.budgetFits === true}" data-act="fits-yes"><span class="opt-inner"><span class="opt-text"><span class="opt-label">Yes, it fits</span><span class="opt-hint">Keep the full plan</span></span></span></button>
         <button class="opt ${showForm ? "is-selected" : ""}" role="radio" aria-checked="${showForm}" data-act="fits-no"><span class="opt-inner"><span class="opt-text"><span class="opt-label">No, I have less</span><span class="opt-hint">Show me what to keep</span></span></span></button>
@@ -336,6 +361,36 @@
     </div>`;
   }
 
+  function tooLowHTML(budget) {
+    const min = minimumBudget(state.answers);
+    const floor = absoluteFloor();
+    const core = coreItems(state.answers);
+    const testing = core.filter((i) => i.category === "testing");
+    const building = core.filter((i) => i.category !== "testing");
+    const sum = (list) => list.reduce((s, i) => s + i.amount, 0);
+    const row = (i) => `<li><span>${esc(i.title)}${i.refs.length ? ` <em>(${esc(refNames(i.refs))})</em>` : ""}</span><b>${money.format(i.amount)}</b></li>`;
+    const tips = [];
+    if (state.answers.base === "new" || state.answers.base === "unsure") tips.push("start from an existing manikin or trainer");
+    if (state.answers.build === "xr") tips.push("try a screen-based version first");
+    if (state.answers.purpose === "assess") tips.push("use it for practice first and add testing later");
+    if (state.answers.realism === "high") tips.push("lower realism to what the task needs");
+    if (["location"].includes(state.answers.skill)) tips.push("check whether a simpler sensor can show placement");
+    const headline = budget < floor
+      ? `${money.format(budget)} is below what any simulator plan needs. The lowest budget for this plan is ${money.format(min)}.`
+      : `${money.format(budget)} is not enough for this plan. The lowest budget that works is ${money.format(min)}.`;
+    const floorNote = budget < floor
+      ? `<p>Whatever you answer, every plan includes a formative usability test and a pilot test before learners use the simulator. Those two alone come to about ${money.format(floor)} in participant incentives, so no plan can go below that.</p>` : "";
+    return `<div class="banner banner-warn banner-min" role="alert">
+      <p class="min-head"><b>${headline}</b></p>
+      ${floorNote}
+      <p class="min-why">The minimum is set by the must-do items. The tool never drops these, because the standards and studies below call for them.</p>
+      ${testing.length ? `<p class="min-group">Testing the standards require: <b>${money.format(sum(testing))}</b></p><ul class="min-list">${testing.map(row).join("")}</ul>` : ""}
+      ${building.length ? `<p class="min-group">Building what you described: <b>${money.format(sum(building))}</b></p><ul class="min-list">${building.map(row).join("")}</ul>` : ""}
+      <p class="min-note">Testing costs are participant incentives at $${C.ASSUMPTIONS.incentivePerParticipant} each. This is an estimate: your IRB sets the actual amount, and it may be lower or none.</p>
+      <p>${tips.length ? `To lower the minimum, you could ${tips.join(", or ")}. Select an answer above to change it.` : "To lower the minimum, select an answer above and pick a simpler build, sensor, or feedback option, or plan a smaller first version."}</p>
+    </div>`;
+  }
+
   function budgetReportHTML() {
     const full = total(buildPlan(state.answers));
     const { items, level, fits } = fitToBudget(state.answers, state.budget);
@@ -345,12 +400,7 @@
     if (fits) {
       banner = `<div class="banner"><p><b>Your best case is the full plan at ${money.format(full)}.</b> For ${money.format(state.budget)}, this plan keeps every must-do item and ${dropped.length ? `sets aside ${dropped.length} item${dropped.length > 1 ? "s" : ""} (grayed out below)` : "drops nothing"}. Focus on the items that remain and add the rest back when funding allows.</p></div>`;
     } else {
-      const tips = [];
-      if (state.answers.base === "new" || state.answers.base === "unsure") tips.push("start from an existing manikin or trainer");
-      if (state.answers.build === "xr") tips.push("try a screen-based version first");
-      if (state.answers.purpose === "assess") tips.push("use it for practice first and add testing later");
-      if (state.answers.realism === "high") tips.push("lower realism to what the task needs");
-      banner = `<div class="banner banner-warn"><p><b>The must-do items alone come to ${money.format(coreCost)}, above your ${money.format(state.budget)} budget.</b> ${tips.length ? `To close the gap, you could ${tips.join(", or ")}. Select an answer above to change it.` : "Consider a smaller first version and add features later."}</p></div>`;
+      banner = tooLowHTML(state.budget);
     }
     return `${sheetHTML({ items, kind: "budget", budget: state.budget, level, banner })}
       <div class="report-actions no-print">
@@ -400,7 +450,11 @@
       const v = parse();
       if (!v) { out.textContent = ""; return; }
       const lvl = classifyBudget(v);
-      out.textContent = `${money.format(v)} is a ${lvl.name.toLowerCase()} budget (${levelRangeText(lvl)}).`;
+      const min = minimumBudget(state.answers);
+      out.classList.toggle("is-low", v < min);
+      out.textContent = v < min
+        ? `${money.format(v)} is below this plan’s minimum of ${money.format(min)}. The next screen shows which must-do items set that minimum.`
+        : `${money.format(v)} is a ${lvl.name.toLowerCase()} budget (${levelRangeText(lvl)}).`;
     };
     input.addEventListener("input", update); update();
     form.addEventListener("submit", (e) => {

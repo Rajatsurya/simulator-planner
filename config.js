@@ -383,7 +383,7 @@ const REFERENCES = {
 
 /* Team shown on the start screen. Edit names here. */
 const TEAM = {
-  name: "Medical Simulator Team",
+  name: "University of Michigan ME 599 Medical Simulator Team",
   members: ["Amy Lang", "Jake Freed", "Rajatsurya M"],
 };
 

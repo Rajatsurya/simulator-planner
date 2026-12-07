@@ -76,11 +76,18 @@ a { color: inherit; }
 .node.is-branch::before { content: ""; position: absolute; left: -18px; top: 0; width: 18px; height: 20px; border-left: 2px solid var(--rule); border-bottom: 2px solid var(--rule); border-bottom-left-radius: 6px; }
 
 /* ---------- intro ---------- */
-.intro { max-width: 660px; padding-top: 24px; }
+.intro { max-width: 900px; padding-top: 24px; }
+.intro-title { max-width: 660px; }
 .intro-title { font: 800 clamp(2.3rem, 5vw, 3.4rem)/1.02 var(--display); letter-spacing: -0.025em; margin: 0 0 20px; text-wrap: balance; }
 .intro-lede { font-size: 1.15rem; line-height: 1.6; color: var(--ink-soft); max-width: 58ch; margin: 0 0 30px; }
 .intro-actions { display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: center; }
 .intro-fine { margin-top: 26px; font-size: 0.88rem; color: var(--ink-soft); }
+.intro-row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 28px 40px; }
+.intro-main { flex: 1 1 380px; min-width: 0; }
+.team-card { flex: 0 1 230px; background: var(--surface); border: 1px solid var(--rule); border-left: 4px solid var(--teal); padding: 16px 20px; }
+.team-label { margin: 0 0 2px; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+.team-name { margin: 0 0 10px; font: 700 1.05rem/1.25 var(--display); color: var(--ink); }
+.team-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 0.95rem; }
 
 /* ---------- buttons: keycaps ---------- */
 .btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 10px 20px; border-radius: 6px; border: 1.5px solid transparent; font-weight: 600; cursor: pointer; text-decoration: none; transition: transform 0.08s, box-shadow 0.08s; }

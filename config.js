@@ -245,7 +245,7 @@ const RECOMMENDATIONS = [
 
   { id: "build-xr", when: { build: ["xr"] },
     title: "Build the XR experience and test headset comfort early",
-    why: "One XR build found learners struggled to locate parts of the manikin while wearing a headset.",
+    why: "An XR basic life support build pairs a headset with hand tracking, and its developers ran an expert usability survey.",
     refs: ["xr-bls", "lowfi-vr"], cost: 2500, category: "build", tier: "core",
     costNote: "Headset plus development tools" },
 
@@ -272,7 +272,7 @@ const RECOMMENDATIONS = [
 
   { id: "sense-dexterity", when: { skill: ["dexterity"] },
     title: "Track tool motion and grip force",
-    why: "A modular trainer did this with commercial sensors for about $200 in parts.",
+    why: "A modular trainer did this with commercial sensors for about $200 in parts, not counting instruments.",
     refs: ["lapkaans"], cost: 200, category: "sense", tier: "core",
     costNote: "Based on LAPKaans parts cost" },
 
@@ -371,17 +371,23 @@ const REFERENCES = {
   "hamstra":         { title: "Reconsidering fidelity in simulation-based training", publisher: "Hamstra et al., Academic Medicine 89(3)", date: "2014", url: "https://doi.org/10.1097/ACM.0000000000000130", access: "library" },
   "harris":          { title: "A framework for the testing and validation of simulated environments", publisher: "Harris et al., Frontiers in Psychology 11", date: "2020", url: "https://doi.org/10.3389/fpsyg.2020.00605", access: "free" },
   "hatala":          { title: "Feedback for simulation-based procedural skills training: a meta-analysis", publisher: "Hatala et al., Advances in Health Sciences Education 19(2)", date: "2014", url: "https://doi.org/10.1007/s10459-013-9462-8", access: "library" },
-  "oppici":          { title: "How does the modality of delivering force feedback influence surgical skill learning? A review", publisher: "Oppici et al., Surgical Endoscopy 37(4)", date: "2023", url: "https://doi.org/10.1007/s00464-022-09740-7", access: "library" },
+  "oppici":          { title: "How does the modality of delivering force feedback influence the performance and learning of surgical suturing skills? We don't know, but we better find out! A review", publisher: "Oppici et al., Surgical Endoscopy 37(4)", date: "2023", url: "https://doi.org/10.1007/s00464-022-09740-7", access: "library" },
   "aha-edu":         { title: "Part 12: Resuscitation Education Science (2025 Guidelines)", publisher: "American Heart Association, Circulation 152", date: "2025", url: "https://doi.org/10.1161/CIR.0000000000001374", access: "free" },
   "rooney":          { title: "An approach to value-based simulator selection: the Simulator Value Index tool", publisher: "Rooney et al., Surgery 163", date: "2018", url: "https://doi.org/10.1016/j.surg.2017.11.010", access: "library" },
   "xr-bls":          { title: "Development of an extended reality simulator for basic life support training", publisher: "Lee et al., IEEE J Transl Eng Health Med 10", date: "2022", url: "https://doi.org/10.1109/JTEHM.2022.3152365", access: "free" },
   "vmodel":          { title: "Building low-cost simulators for invasive ultrasound-guided procedures using the V-model", publisher: "Johnsson et al., Advances in Simulation", date: "2023", url: "https://doi.org/10.1186/s41077-023-00254-3", access: "free" },
   "lapkaans":        { title: "LAPKaans: tool-motion tracking and gripping force-sensing laparoscopic training system", publisher: "Olivas-Alanis et al., Sensors 20(23)", date: "2020", url: "https://doi.org/10.3390/s20236937", access: "free" },
   "lowfi-vr":        { title: "A low-fidelity virtual reality prototype for central venous catheterization training", publisher: "Proc. Human Factors and Ergonomics Society 66(1)", date: "2022", url: "https://doi.org/10.1177/1071181322661255", access: "free" },
-  "midas":           { title: "The MIDAS touch: frameworks for procedural model innovation and validation", publisher: "Nadir et al., AEM Education and Training", date: "2024", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC11102942", access: "free" }
+  "midas":           { title: "The MIDAS touch: frameworks for procedural model innovation and validation", publisher: "Stapleton et al., AEM Education and Training 8(S1)", date: "2024", url: "https://doi.org/10.1002/aet2.10980", access: "free" }
 };
 
 /* Example answers for the "see an example" button (neonatal PPV trainer). */
+/* Team shown on the start screen. Edit names here. */
+const TEAM = {
+  name: "Medical Simulator Team",
+  members: ["Amy Lang", "Jake Freed", "Rajatsurya M"],
+};
+
 const EXAMPLE_ANSWERS = { learner: "novice", purpose: "practice", build: "physical", base: "existing", skill: "force", realism: "moderate", feedback: "both" };
 
-window.SIMTOOL = { ASSUMPTIONS, BUDGET_LEVELS, BUDGET_CHIPS, QUESTIONS, TITLE_PARTS, RECOMMENDATIONS, CATEGORIES, HARDWARE_CATEGORIES, REFERENCES, EXAMPLE_ANSWERS };
+window.SIMTOOL = { ASSUMPTIONS, BUDGET_LEVELS, BUDGET_CHIPS, QUESTIONS, TITLE_PARTS, RECOMMENDATIONS, CATEGORIES, HARDWARE_CATEGORIES, REFERENCES, EXAMPLE_ANSWERS, TEAM };

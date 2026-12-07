@@ -166,12 +166,27 @@
     return `<div class="intro">
       <h1 class="intro-title">Plan a medical training simulator in six questions</h1>
       <p class="intro-lede">Answer six multiple-choice questions about what you are building. You get a one-page plan that lists the standards to follow, why each one matters, and a cost estimate. Then you can fit the plan to your budget.</p>
-      <div class="intro-actions">
-        <button class="btn btn-primary" data-act="start">Start</button>
-        <button class="btn btn-quiet" data-act="example">See an example: neonatal PPV trainer</button>
+      <div class="intro-row">
+        <div class="intro-main">
+          <div class="intro-actions">
+            <button class="btn btn-primary" data-act="start">Start</button>
+            <button class="btn btn-quiet" data-act="example">See an example: neonatal PPV trainer</button>
+          </div>
+          <p class="intro-fine">Takes about two minutes. Costs are planning estimates, not quotes.</p>
+        </div>
+        ${teamHTML()}
       </div>
-      <p class="intro-fine">Takes about two minutes. Costs are planning estimates, not quotes.</p>
     </div>`;
+  }
+
+  function teamHTML() {
+    const t = C.TEAM;
+    if (!t || !t.members || !t.members.length) return "";
+    return `<aside class="team-card" aria-label="Team">
+      <p class="team-label">Built by</p>
+      <p class="team-name">${esc(t.name)}</p>
+      <ul class="team-list">${t.members.map(m => `<li>${esc(m)}</li>`).join("")}</ul>
+    </aside>`;
   }
 
   function questionHTML(qid) {

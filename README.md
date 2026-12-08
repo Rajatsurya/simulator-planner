@@ -19,6 +19,7 @@ A one-page web tool for DESCI 599 (University of Michigan). A designer answers s
 - **Why an item is Must do, Should do, or Nice to have:** edit `tierWhy:` (written to follow "Must do because ...").
 - **Free alternative to a paid standard:** edit `freeAlt:` on an item.
 - **Tooltip text:** edit `GLOSSARY`.
+- **Where to check prices:** edit `VENDORS`, and list store keys on an item with `priceAt: [...]`. These are stores to check, not the source of our numbers.
 
 ## Changes after the user study
 Two participants used the tool in recorded sessions. Based on their feedback we added: where each cost comes from and a likely range for each item and the total; costs users can type over (their numbers update the totals, budget plan, and minimum); a one-line reason for each item's priority; more than one answer on the skill question; free alternatives shown up front for paid standards; and tooltips for "No direct cost", "Paid", priority labels, and "human factors".

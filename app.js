@@ -356,7 +356,9 @@
         } else if (i.amount > 0 || i.basis) {
           const src = i.basisType === "source";
           const r = itemRange(i);
-          basisLine = `<p class="item-basis"><span class="basis-tag ${src ? "basis-source" : "basis-team"}">${src ? "From a source" : "Team estimate"}</span> ${esc(i.basis || "Team estimate.")}${r[0] !== r[1] ? ` ${tip("Likely " + rangeText(r) + ".", "range")}` : ""}</p>`;
+          const shops = (i.priceAt || []).map((k) => C.VENDORS[k]).filter(Boolean)
+            .map((v) => `<a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.name)}</a>`).join(", ");
+          basisLine = `<p class="item-basis">${tip(src ? "From a source" : "Team estimate", src ? "source" : "team", "basis-tag " + (src ? "basis-source" : "basis-team"))} ${esc(i.basis || "")}${r[0] !== r[1] ? ` ${tip("Likely " + rangeText(r) + ".", "range")}` : ""}${shops ? ` <span class="shops">Check prices: ${shops}.</span>` : ""}</p>`;
         }
         const freeAlt = i.freeAlt ? `<p class="free-alt"><b>Free option:</b> ${esc(i.freeAlt.title)} ${refChips(i.freeAlt.refs)}<br><span>${esc(i.freeAlt.adds)}</span></p>` : "";
         const paid = i.refs.length && i.refs.every((k) => C.REFERENCES[k] && C.REFERENCES[k].access === "paid") ? ` ${tip("Paid standard", "paid", "paid-flag")}` : "";
@@ -381,7 +383,7 @@
     const t = total(items);
     const today = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
 
-    return `<article class="sheet sheet-${kind} ${items.length >= 20 ? "sheet-dense" : ""}" aria-label="${kind === "budget" ? "Budget plan" : "Full plan"}">
+    return `<article class="sheet sheet-${kind} ${items.length + (kind === "budget" && budget != null && total(items) > budget ? 4 : 0) >= 17 ? "sheet-dense" : ""}" aria-label="${kind === "budget" ? "Budget plan" : "Full plan"}">
       <div class="sheet-tab">${kind === "budget" ? (total(items) > budget ? "Budget too low" : `Budget plan: ${esc(level.name)} budget`) : "Full plan"}</div>
       <header class="sheet-head">
         <h2 class="sheet-title">${esc(reportTitle(state.answers))}</h2>
@@ -396,13 +398,22 @@
         <span class="cost-sub">${kind === "budget" ? `Your budget: ${money.format(budget)} (${esc(level.name)}, ${levelRangeText(level)})` : "Planning estimate following every recommendation"}</span></div>
         <div class="cost-ruler">${rulerHTML(items, budget)}</div>
       </section>
-      <p class="cost-hint no-print"><b>These numbers are starting points.</b> Each item says where its cost comes from. If you already own parts or found them cheaper, type your own number over any cost.${Object.keys(state.costOverrides).length ? ` <button class="link-btn" data-act="reset-costs">Use all our estimates again</button>` : ""}</p>
+      ${methodHTML()}
       ${paidNote(items)}
       ${unsureCount ? `<p class="partial-note">You answered “Not sure” ${unsureCount === 1 ? "once" : unsureCount + " times"}. Those answers add a first step instead of a cost, so the estimate may rise once you decide.</p>` : ""}
       <div class="groups">${groups}</div>
       <section class="refs"><h3>References</h3><ol class="ref-list">${refs}</ol></section>
       <p class="fine">Costs are team planning estimates for parts, test incentives, and paid standards, unless marked as your number or from a source. Incentives are estimates; your IRB sets the actual amount. Costs exclude your team’s time. Simulator Standards Planner, DESCI 599, University of Michigan.</p>
     </article>`;
+  }
+
+  /* How the numbers were made: shown on screen and in the PDF. */
+  function methodHTML() {
+    const A = C.ASSUMPTIONS;
+    const shops = Object.values(C.VENDORS).map((v) => `<a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.name)}</a> (${esc(v.sells)})`).join("; ");
+    const reset = Object.keys(state.costOverrides).length ? ` <button class="link-btn no-print" data-act="reset-costs">Use all our estimates again</button>` : "";
+    return `<div class="method"><p><b>How these costs were estimated.</b> Items marked <i>Team estimate</i> are rough numbers from our team for typical parts. They are not prices we looked up and not quotes. Items marked <i>From a source</i> come from the cited paper or price list. The likely range is a rule we set: ${Math.round(A.rangeLow * 100)}% to ${Math.round(A.rangeHigh * 100)}% of our estimate, because what you pay depends on where you buy, new or used, and what you already own. Testing ranges run from $${A.incentiveLow} to $${A.incentiveHigh} per participant, because your IRB sets incentives.</p>
+      <p><b>Check prices for your build:</b> ${shops}. <span class="no-print">Then type your real price over any cost below; totals and the budget plan update.</span>${reset}</p></div>`;
   }
 
   function paidNote(items) {

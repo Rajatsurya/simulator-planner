@@ -206,7 +206,7 @@ const RECOMMENDATIONS = [
   { id: "upkeep", title: "Set aside money for spare parts and wear items",
     why: "Buyers rank reliability and upkeep cost near the top when choosing simulators.",
     tierWhy: "no standard requires it, but simulator buyers rank reliability and upkeep near the top.",
-    refs: ["rooney", "inacsl-ops", "aspih"], cost: "upkeep", category: "upkeep", tier: "important",
+    refs: ["rooney", "inacsl-ops", "aspih"], cost: "upkeep", priceAt: ["mcmaster", "grainger", "amazon", "bambu"], category: "upkeep", tier: "important",
     basis: `${Math.round(A.upkeepShareOfHardware * 100)}% of the hardware items in this plan.` },
 
   /* ---------- Learner ---------- */
@@ -220,14 +220,14 @@ const RECOMMENDATIONS = [
     title: "Add easy, medium, and hard difficulty levels",
     why: "A range of difficulty had one of the largest effects on learning in a 289-study review.",
     tierWhy: "it helps a mixed group learn, but the simulator still works with one level.",
-    refs: ["cook", "inacsl-design"], cost: 300, category: "feedback", tier: "important",
+    refs: ["cook", "inacsl-design"], cost: 300, priceAt: ["amazon"], category: "feedback", tier: "important",
     basis: "Building three difficulty settings." },
 
   { id: "variation", when: { learner: ["expert"] },
     title: "Include harder and less common cases",
     why: "Experienced users learn from clinical variation, not repeats of the basic case.",
     tierWhy: "it keeps experienced users learning, but the basic case still works without it.",
-    refs: ["cook", "issenberg"], cost: 400, category: "realism", tier: "important",
+    refs: ["cook", "issenberg"], cost: 400, priceAt: ["mcmaster", "bambu"], category: "realism", tier: "important",
     basis: "Extra case parts or scenarios." },
 
   { id: "learner-unsure", when: { learner: ["unsure"] },
@@ -265,35 +265,35 @@ const RECOMMENDATIONS = [
     title: "Add sensing to your existing manikin without changing how it feels",
     why: "Keep the parts learners touch unchanged so practice still matches the real task.",
     tierWhy: "this is the simulator you described.",
-    refs: ["hamstra", "harris"], cost: 150, category: "build", tier: "core",
+    refs: ["hamstra", "harris"], cost: 150, priceAt: ["mcmaster", "bambu"], category: "build", tier: "core",
     basis: "Mounts and 3D-printed parts." },
 
   { id: "build-new", when: { build: ["physical", "hybrid"], base: ["new", "unsure"] },
     title: "Build the physical trainer, tying each feature to its intended use",
     why: "Low-cost builds work when every feature traces to a user requirement (V-model).",
     tierWhy: "this is the simulator you described.",
-    refs: ["vmodel", "midas"], cost: 1500, category: "build", tier: "core",
+    refs: ["vmodel", "midas"], cost: 1500, priceAt: ["mcmaster", "grainger", "bambu"], category: "build", tier: "core",
     basis: "Prototype materials for a new trainer." },
 
   { id: "build-virtual", when: { build: ["virtual"] },
     title: "Build the screen-based app around the learning objectives",
     why: "Match the format to the objectives (Simulation Design, Criterion 4).",
     tierWhy: "this is the simulator you described.",
-    refs: ["inacsl-design", "lowfi-vr"], cost: 800, category: "build", tier: "core",
+    refs: ["inacsl-design", "lowfi-vr"], cost: 800, priceAt: ["amazon"], category: "build", tier: "core",
     basis: "A tablet or computer plus software tools." },
 
   { id: "build-xr", when: { build: ["xr"] },
     title: "Build the XR experience and test headset comfort early",
     why: "An XR basic life support build pairs a headset with hand tracking, and its developers ran an expert usability survey.",
     tierWhy: "this is the simulator you described.",
-    refs: ["xr-bls", "lowfi-vr"], cost: 2500, category: "build", tier: "core",
+    refs: ["xr-bls", "lowfi-vr"], cost: 2500, priceAt: ["amazon"], category: "build", tier: "core",
     basis: "A headset plus development tools." },
 
   { id: "build-screen", when: { build: ["hybrid"] },
     title: "Add a display that learners can read mid-task",
     why: "Place and size the display for glances while hands are busy.",
     tierWhy: "you chose a live screen, so learners need to be able to read it mid-task.",
-    refs: ["he75"], cost: 300, category: "build", tier: "core",
+    refs: ["he75"], cost: 300, priceAt: ["amazon"], category: "build", tier: "core",
     basis: "A small display and mount." },
 
   { id: "build-unsure", when: { build: ["unsure"] },
@@ -307,28 +307,28 @@ const RECOMMENDATIONS = [
     title: "Measure applied force and timing",
     why: "Resuscitation guidelines recommend feedback devices during skill training.",
     tierWhy: "without it, the simulator cannot measure the skill you chose.",
-    refs: ["aha-edu", "xr-bls"], cost: 300, category: "sense", tier: "core",
+    refs: ["aha-edu", "xr-bls"], cost: 300, priceAt: ["mcmaster", "amazon"], category: "sense", tier: "core",
     basis: "Force sensors and electronics. Accurate sensors can cost more." },
 
   { id: "sense-location", when: { skill: ["location"] },
     title: "Track where the tool or hand lands",
     why: "Placement skills need a way to see where the learner aimed versus the target.",
     tierWhy: "without it, the simulator cannot measure the skill you chose.",
-    refs: ["vmodel"], cost: 600, category: "sense", tier: "core",
+    refs: ["vmodel"], cost: 600, priceAt: ["amazon"], category: "sense", tier: "core",
     basis: "Position-tracking sensors." },
 
   { id: "sense-dexterity", when: { skill: ["dexterity"] },
     title: "Track tool motion and grip force",
     why: "A modular trainer did this with commercial sensors for about $200 in parts, not counting instruments.",
     tierWhy: "without it, the simulator cannot measure the skill you chose.",
-    refs: ["lapkaans"], cost: 200, range: [200, 400], category: "sense", tier: "core",
+    refs: ["lapkaans"], cost: 200, range: [200, 400], priceAt: ["amazon"], category: "sense", tier: "core",
     basisType: "source", basis: "LAPKaans reported about $200 in parts, not counting the laparoscopic instruments. The upper end is a team estimate." },
 
   { id: "sense-procedure", when: { skill: ["procedure"] },
     title: "Log each step and the order it was done in",
     why: "Procedure skills fail on missed or swapped steps, so record the sequence.",
     tierWhy: "without it, the simulator cannot measure the skill you chose.",
-    refs: ["lowfi-vr", "inacsl-design"], cost: 300, category: "sense", tier: "core",
+    refs: ["lowfi-vr", "inacsl-design"], cost: 300, priceAt: ["amazon"], category: "sense", tier: "core",
     basis: "Step-logging sensors or software." },
 
   { id: "skill-unsure", when: { skill: ["unsure"] },
@@ -348,14 +348,14 @@ const RECOMMENDATIONS = [
     title: "Make the touched surfaces feel real",
     why: "Spend realism where hands and tools make contact, and keep the rest simple.",
     tierWhy: "realistic touch can help, but realism matched to the task is the minimum the evidence supports.",
-    refs: ["hamstra", "harris", "inacsl-design"], cost: 600, category: "realism", tier: "important",
+    refs: ["hamstra", "harris", "inacsl-design"], cost: 600, priceAt: ["mcmaster", "amazon"], category: "realism", tier: "important",
     basis: "Skin-like materials." },
 
   { id: "real-high", when: { realism: ["high"] },
     title: "Add a lifelike look and feel",
     why: "Higher realism costs more but has not been clearly shown to improve learning.",
     tierWhy: "extra realism costs more and has not been clearly shown to improve learning.",
-    refs: ["hamstra", "issenberg"], cost: 3500, category: "realism", tier: "optional",
+    refs: ["hamstra", "issenberg"], cost: 3500, priceAt: ["mcmaster", "amazon", "bambu"], category: "realism", tier: "optional",
     basis: "A full lifelike body and finish." },
 
   /* ---------- Feedback ---------- */
@@ -363,7 +363,7 @@ const RECOMMENDATIONS = [
     title: "Give live cues during practice",
     why: "Choose the cue (screen, sound, or vibration) by what the learner can notice mid-task.",
     tierWhy: "you chose live feedback, and this is what delivers it.",
-    refs: ["hatala", "oppici", "he75"], cost: 250, category: "feedback", tier: "core",
+    refs: ["hatala", "oppici", "he75"], cost: 250, priceAt: ["amazon"], category: "feedback", tier: "core",
     basis: "A display, buzzer, or vibration parts." },
 
   { id: "fb-alarm", when: { feedback: ["during", "both"] },
@@ -376,14 +376,14 @@ const RECOMMENDATIONS = [
     title: "Give a score or summary after each attempt",
     why: "After-attempt feedback supports debriefing and longer-lasting skills.",
     tierWhy: "you chose after-attempt feedback, and this is what delivers it.",
-    refs: ["inacsl-debrief", "hatala"], cost: 150, category: "feedback", tier: "core",
+    refs: ["inacsl-debrief", "hatala"], cost: 150, priceAt: ["amazon"], category: "feedback", tier: "core",
     basis: "Scoring software and a display." },
 
   { id: "fb-novice", when: { learner: ["novice"], feedback: ["during"] },
     title: "Add a short summary after each attempt for beginners",
     why: "For beginners, feedback after the attempt helped skills last better than live feedback alone.",
     tierWhy: "it helps beginners keep the skill, but live cues still work alone.",
-    refs: ["hatala"], cost: 150, category: "feedback", tier: "important",
+    refs: ["hatala"], cost: 150, priceAt: ["amazon"], category: "feedback", tier: "important",
     basis: "Scoring software and a display." },
 
   { id: "fb-unsure", when: { feedback: ["unsure"] },
@@ -455,6 +455,18 @@ const TEAM = {
 /* Example answers for the "see an example" button (neonatal PPV trainer). */
 const EXAMPLE_ANSWERS = { learner: "novice", purpose: "practice", build: "physical", base: "existing", skill: ["force"], realism: "moderate", feedback: "both" };
 
+/* ---------------------------------------------------------------------
+   WHERE TO CHECK PRICES. Team estimates are rough numbers, not prices we
+   looked up. Each hardware item lists stores where users can price it.
+   Use `priceAt: [keys]` on an item.
+   ------------------------------------------------------------------- */
+const VENDORS = {
+  mcmaster: { name: "McMaster-Carr", url: "https://www.mcmaster.com", sells: "mechanical parts, load cells, silicone sheet" },
+  grainger: { name: "Grainger", url: "https://www.grainger.com", sells: "hardware and tools" },
+  amazon:   { name: "Amazon", url: "https://www.amazon.com", sells: "electronics, screens, tablets, headsets, software" },
+  bambu:    { name: "Bambu Lab", url: "https://us.store.bambulab.com", sells: "3D-printing filament" }
+};
+
 /* Short explanations shown when users point at or tap these terms. */
 const GLOSSARY = {
   "no-cost": "This step takes your team’s time but no money. You can still type a cost if it needs one.",
@@ -465,7 +477,9 @@ const GLOSSARY = {
   "core": "Must do: the plan does not work without it. The budget check never drops these.",
   "important": "Should do: strongly recommended, but the budget check drops these first if money is short.",
   "optional": "Nice to have: helpful extras. The budget check drops these first.",
-  "range": "A rough low and high for what this could cost. Your real cost depends on what you buy and where."
+  "range": "Range rule set by our team: half to double our estimate (testing: $0 to $100 per person). Prices depend on where you buy, new or used, and what you already own.",
+  "team": "A rough number from our team for typical parts. It is not a price we looked up and not a quote. Check it at the stores listed, then type your own number.",
+  "source": "This number comes from the cited paper or price list."
 };
 
-window.SIMTOOL = { ASSUMPTIONS, BUDGET_LEVELS, BUDGET_CHIPS, QUESTIONS, TITLE_PARTS, RECOMMENDATIONS, CATEGORIES, HARDWARE_CATEGORIES, REFERENCES, EXAMPLE_ANSWERS, TEAM, GLOSSARY };
+window.SIMTOOL = { ASSUMPTIONS, BUDGET_LEVELS, BUDGET_CHIPS, QUESTIONS, TITLE_PARTS, RECOMMENDATIONS, CATEGORIES, HARDWARE_CATEGORIES, REFERENCES, EXAMPLE_ANSWERS, TEAM, GLOSSARY, VENDORS };

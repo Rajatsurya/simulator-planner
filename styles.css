@@ -225,6 +225,37 @@ a { color: inherit; }
 
 .report-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; max-width: 880px; margin: 22px 0 0; }
 
+/* ---------- user-study additions: editable costs, ranges, reasons, tooltips ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.link-btn { padding: 0; border: 0; background: none; font: inherit; color: var(--s-teal, var(--teal)); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.tip { position: relative; display: inline; cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.tip:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.tip-box { position: absolute; left: 0; top: calc(100% + 6px); z-index: 20; width: max-content; max-width: min(260px, 70vw); padding: 8px 10px; background: #102E33; color: #F1F7F6; font: 400 0.78rem/1.4 var(--body); text-align: left; letter-spacing: 0; text-transform: none; white-space: normal; border-radius: 4px; box-shadow: 0 6px 18px -8px rgba(0,0,0,0.5); display: none; pointer-events: none; }
+.tip:hover .tip-box, .tip:focus .tip-box, .tip:focus-within .tip-box { display: block; }
+.tip-right .tip-box { left: auto; right: 0; }
+.tier-badge.tip { text-decoration: none; }
+.item-tier { margin: 4px 0 0; font-size: 0.82rem; line-height: 1.4; color: var(--s-ink); }
+.item-tier b { font-weight: 600; }
+.item-basis { margin: 3px 0 0; font-size: 0.8rem; line-height: 1.4; color: var(--s-soft); }
+.basis-tag { display: inline-block; margin-right: 4px; padding: 0 5px; border-radius: 3px; font-size: 0.7rem; font-weight: 700; line-height: 1.5; }
+.basis-team { background: #ECE7DB; color: #6B5A2E; }
+.basis-source { background: #DCE6E3; color: var(--s-teal); }
+.basis-user { background: #F3E2BA; color: #6B4A00; }
+.free-alt { margin: 5px 0 0; padding: 6px 9px; border-left: 3px solid var(--s-teal); background: var(--s-tint); font-size: 0.8rem; line-height: 1.4; }
+.free-alt span { color: var(--s-soft); }
+.paid-flag { margin-left: 4px; font-size: 0.7rem; font-weight: 700; color: var(--s-amber); }
+.cost-edit { display: inline-flex; align-items: baseline; gap: 1px; padding: 2px 4px 2px 6px; border: 1px solid var(--s-rule); border-radius: 4px; background: #fff; font-weight: 600; font-variant-numeric: tabular-nums; cursor: text; }
+.cost-edit:hover { border-color: var(--s-teal); }
+.cost-edit:focus-within { border-color: #C98A0B; box-shadow: 0 0 0 2px rgba(201, 138, 11, 0.25); }
+.cost-edit.is-edited { background: #F3E2BA; border-color: var(--s-amber); }
+.cost-input { width: 5.5ch; border: 0; padding: 0; background: none; font: inherit; color: var(--s-ink); text-align: right; outline: none; }
+.is-dropped .cost-edit { background: transparent; color: #8E9B99; }
+.is-dropped .cost-input { color: #8E9B99; text-decoration: line-through; }
+.item-cost small .tip { font-size: 0.72rem; }
+.cost-range { font-size: 0.82rem; font-weight: 600; color: var(--s-ink); margin-bottom: 2px; }
+.cost-hint { margin: 12px 0 0; padding: 10px 14px; background: var(--s-tint); font-size: 0.86rem; line-height: 1.45; }
+.paid-note { margin: 10px 0 0; font-size: 0.84rem; line-height: 1.45; color: var(--s-soft); }
+
 /* ---------- test-mode feedback ---------- */
 .test-card { max-width: 880px; margin-top: 28px; padding: 20px 22px; border: 1.5px dashed var(--amber); background: var(--surface); }
 .test-card h3 { margin: 0 0 10px; font: 700 1.05rem/1.2 var(--display); }
@@ -288,6 +319,13 @@ a { color: inherit; }
   .banner-min p { margin: 0 0 2px; font-size: 7.5pt !important; }
   .min-group { margin: 3px 0 1px !important; }
   .min-list, .min-why { display: none; } /* the same items are listed under "Must do" below */
+  .item-tier, .item-basis, .free-alt, .paid-note, .tip-box, .link-btn { display: none !important; }
+  .tip { text-decoration: none; }
+  .cost-edit { border: 0; padding: 0; background: none !important; }
+  .cost-edit.is-edited::after { content: "*"; }
+  .cost-range, .cost-split, .cost-sub { font-size: 7pt; line-height: 1.3; }
+  .cost-block { grid-template-columns: 210px 1fr !important; }
+  .sheet-dense { zoom: 0.76; } /* long plans (several skills) still fit one page */
   .cost-block { margin: 8px 0 2px; padding: 8px 0; grid-template-columns: 150px 1fr; gap: 16px; }
   .cost-num { font-size: 20pt; }
   .seg { animation: none; }

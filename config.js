@@ -12,6 +12,12 @@
    4. Add a reference:      add an entry to REFERENCES, then put its key
                             in an item's `refs: [...]` list.
    5. Show an item only for some answers: set `when: { questionId: [answerIds] }`.
+   6. Explain a cost: `basis` says where the number comes from. Add
+      `basisType: "source"` when it comes from a cited source.
+   7. Change a cost range: add `range: [low, high]` to an item. Without
+      it, the range follows rangeLow and rangeHigh in ASSUMPTIONS.
+
+   Users can also type their own number over any cost in the report.
 
    All costs are in US dollars and are PLANNING ESTIMATES made by the
    team, not quotes. They exclude the team's own time.
@@ -22,7 +28,13 @@ const ASSUMPTIONS = {
   formativeParticipants: 6,    // Wiklund et al. Ch. 6: 5–8 people per user group for a formative test
   summativeParticipants: 15,   // Wiklund et al. Ch. 6: at least 15 per user group for a summative test
   pilotLearners: 4,            // INACSL Simulation Design, Criterion 11: pilot test before full use
-  upkeepShareOfHardware: 0.10  // spare parts and wear items, as a share of hardware cost (team assumption)
+  upkeepShareOfHardware: 0.10, // spare parts and wear items, as a share of hardware cost (team assumption)
+
+  /* Cost ranges shown as "Likely $X–$Y". Team assumptions, not sourced. */
+  rangeLow: 0.5,               // team estimates: low end = half the estimate
+  rangeHigh: 2,                // team estimates: high end = double the estimate
+  incentiveLow: 0,             // testing low end: some IRBs allow unpaid participants
+  incentiveHigh: 100           // testing high end: USD per participant
 };
 
 /* ---------------------------------------------------------------------
@@ -98,8 +110,9 @@ const QUESTIONS = [
   },
   {
     id: "skill",
-    title: "What skill does the learner practice most?",
-    help: "This decides what the simulator has to sense.",
+    multi: true,
+    title: "What skills does the learner practice?",
+    help: "Pick all that apply. Each skill adds what the simulator has to sense.",
     options: [
       { id: "force",     label: "Applying the right force or timing", hint: "e.g. mask seal, chest compressions", short: "Force and timing" },
       { id: "location",  label: "Finding the right spot", hint: "e.g. needle placement, landmarks", short: "Placement" },
@@ -158,184 +171,236 @@ const RECOMMENDATIONS = [
   /* ---------- Always shown ---------- */
   { id: "objectives", title: "Write measurable learning objectives before building",
     why: "Every later choice (sensors, feedback, realism) should trace back to what the learner must achieve.",
+    tierWhy: "the INACSL standards ask for objectives before any design work, and every other item depends on them.",
     refs: ["inacsl-design", "inacsl-outcomes"], cost: 0, category: "testing", tier: "core" },
 
   { id: "process", title: "Follow a design-and-validate process with content experts",
     why: "Involve experts and run a needs assessment first (Simulation Design, Criteria 1–2).",
+    tierWhy: "the INACSL Simulation Design standard asks for expert input and a needs assessment before building.",
     refs: ["inacsl-design", "midas", "vmodel"], cost: 0, category: "testing", tier: "core" },
 
   { id: "formative", title: `Run a small formative usability test (${A.formativeParticipants} users)`,
     why: "Watch real users try it early; fix what trips them up before the final build.",
+    tierWhy: "the FDA guidance and IEC 62366-1 both call for testing with users while the design can still change.",
     refs: ["wiklund", "fda-hf", "iec62366"], cost: A.incentivePerParticipant * A.formativeParticipants,
-    category: "testing", tier: "core", costNote: `${A.formativeParticipants} × $${A.incentivePerParticipant} incentive (estimate; your IRB sets the amount)` },
+    participants: A.formativeParticipants, category: "testing", tier: "core",
+    basisType: "source",
+    basis: `${A.formativeParticipants} users (Wiklund et al.: 5–8 per user group) × $${A.incentivePerParticipant} incentive. The incentive is a team estimate; your IRB sets the real amount.` },
 
   { id: "pilot", title: `Pilot test with ${A.pilotLearners} learners before full use`,
     why: "A pilot catches problems in timing, instructions, and scoring (Simulation Design, Criterion 11).",
+    tierWhy: "the INACSL Simulation Design standard asks for a pilot test before full use (Criterion 11).",
     refs: ["inacsl-design"], cost: A.incentivePerParticipant * A.pilotLearners,
-    category: "testing", tier: "core", costNote: `${A.pilotLearners} × $${A.incentivePerParticipant} incentive (estimate; your IRB sets the amount)` },
+    participants: A.pilotLearners, category: "testing", tier: "core",
+    basis: `${A.pilotLearners} learners × $${A.incentivePerParticipant} incentive. Both numbers are team estimates; your IRB sets the real incentive.` },
 
   { id: "iec-buy", title: "Buy IEC 62366-1 to follow the full usability process",
     why: "The international standard for usability engineering of medical devices.",
-    refs: ["iec62366"], cost: 400, category: "standards", tier: "optional",
-    costNote: "Listed at CHF 335; converted roughly",
+    tierWhy: "the free FDA guidance covers the same core steps. Buy this only if you need the full documented process.",
+    refs: ["iec62366"], cost: 400, range: [400, 400], category: "standards", tier: "optional",
+    basisType: "source", basis: "IEC webstore list price of CHF 335, converted to US dollars roughly.",
+    freeAlt: { title: "Use the free FDA human factors guidance", refs: ["fda-hf"],
+      adds: "The paid standard adds the full international usability process and the records it asks you to keep. The FDA guidance covers the core steps for free: knowing your users, finding critical tasks, and testing." },
     swapTo: { title: "Use the free FDA human factors guidance instead", refs: ["fda-hf"] } },
 
   { id: "upkeep", title: "Set aside money for spare parts and wear items",
     why: "Buyers rank reliability and upkeep cost near the top when choosing simulators.",
+    tierWhy: "no standard requires it, but simulator buyers rank reliability and upkeep near the top.",
     refs: ["rooney", "inacsl-ops", "aspih"], cost: "upkeep", category: "upkeep", tier: "important",
-    costNote: `${Math.round(A.upkeepShareOfHardware * 100)}% of hardware cost` },
+    basis: `${Math.round(A.upkeepShareOfHardware * 100)}% of the hardware items in this plan.` },
 
   /* ---------- Learner ---------- */
   { id: "repeat", when: { purpose: ["practice", "both", "unsure"] },
     title: "Design for many short, repeated attempts",
     why: "Repetitive and spaced practice are among the features most linked to skill gains.",
+    tierWhy: "it costs nothing, and repeated practice is one of the features most linked to learning.",
     refs: ["cook", "aha-edu"], cost: 0, category: "feedback", tier: "core" },
 
   { id: "levels", when: { learner: ["mixed"] },
     title: "Add easy, medium, and hard difficulty levels",
     why: "A range of difficulty had one of the largest effects on learning in a 289-study review.",
-    refs: ["cook", "inacsl-design"], cost: 300, category: "feedback", tier: "important" },
+    tierWhy: "it helps a mixed group learn, but the simulator still works with one level.",
+    refs: ["cook", "inacsl-design"], cost: 300, category: "feedback", tier: "important",
+    basis: "Building three difficulty settings." },
 
   { id: "variation", when: { learner: ["expert"] },
     title: "Include harder and less common cases",
     why: "Experienced users learn from clinical variation, not repeats of the basic case.",
-    refs: ["cook", "issenberg"], cost: 400, category: "realism", tier: "important" },
+    tierWhy: "it keeps experienced users learning, but the basic case still works without it.",
+    refs: ["cook", "issenberg"], cost: 400, category: "realism", tier: "important",
+    basis: "Extra case parts or scenarios." },
 
   { id: "learner-unsure", when: { learner: ["unsure"] },
     title: "Find out who your learners are first",
     why: "A needs assessment defines the learners and their gaps (Simulation Design, Criterion 2).",
+    tierWhy: "the other choices depend on knowing your learners.",
     refs: ["inacsl-design", "inacsl-outcomes"], cost: 0, category: "testing", tier: "core" },
 
   /* ---------- Purpose ---------- */
   { id: "eval-plan", when: { purpose: ["assess", "both"] },
     title: "Decide how learners will be evaluated before you build",
     why: "Formative, summative, and high-stakes testing each need a different setup.",
+    tierWhy: "the INACSL Evaluation standard asks you to set the type of evaluation before you build.",
     refs: ["inacsl-eval", "inacsl-design"], cost: 0, category: "testing", tier: "core" },
 
   { id: "validity", when: { purpose: ["assess", "both"] },
     title: `Collect evidence that scores mean something (${A.summativeParticipants}+ users)`,
     why: "If scores count, show the simulator measures the real skill before relying on it.",
+    tierWhy: { core: "scores used to test or certify need evidence that they measure the real skill.",
+               important: "it matters once scores count, but practice can start before it is done." },
     refs: ["harris", "wiklund", "inacsl-eval"], cost: A.incentivePerParticipant * A.summativeParticipants,
+    participants: A.summativeParticipants,
     category: "testing", tier: "important", tierWhen: [{ when: { purpose: ["assess"] }, tier: "core" }],
-    costNote: `${A.summativeParticipants} × $${A.incentivePerParticipant} incentive (estimate; your IRB sets the amount)` },
+    basisType: "source",
+    basis: `${A.summativeParticipants} users (Wiklund et al.: at least 15 per user group for a summative test) × $${A.incentivePerParticipant} incentive. The incentive is a team estimate; your IRB sets the real amount.` },
 
   { id: "purpose-unsure", when: { purpose: ["unsure"] },
     title: "Decide whether this is for practice, testing, or both",
     why: "Testing needs stronger evidence and planning than practice does.",
+    tierWhy: "you need this answer before you can plan any testing.",
     refs: ["inacsl-eval"], cost: 0, category: "testing", tier: "core" },
 
   /* ---------- Build ---------- */
   { id: "build-existing", when: { build: ["physical", "hybrid"], base: ["existing"] },
     title: "Add sensing to your existing manikin without changing how it feels",
     why: "Keep the parts learners touch unchanged so practice still matches the real task.",
+    tierWhy: "this is the simulator you described.",
     refs: ["hamstra", "harris"], cost: 150, category: "build", tier: "core",
-    costNote: "Mounts and 3D-printed parts" },
+    basis: "Mounts and 3D-printed parts." },
 
   { id: "build-new", when: { build: ["physical", "hybrid"], base: ["new", "unsure"] },
     title: "Build the physical trainer, tying each feature to its intended use",
     why: "Low-cost builds work when every feature traces to a user requirement (V-model).",
+    tierWhy: "this is the simulator you described.",
     refs: ["vmodel", "midas"], cost: 1500, category: "build", tier: "core",
-    costNote: "Prototype materials" },
+    basis: "Prototype materials for a new trainer." },
 
   { id: "build-virtual", when: { build: ["virtual"] },
     title: "Build the screen-based app around the learning objectives",
     why: "Match the format to the objectives (Simulation Design, Criterion 4).",
+    tierWhy: "this is the simulator you described.",
     refs: ["inacsl-design", "lowfi-vr"], cost: 800, category: "build", tier: "core",
-    costNote: "Tablet or computer plus tools" },
+    basis: "A tablet or computer plus software tools." },
 
   { id: "build-xr", when: { build: ["xr"] },
     title: "Build the XR experience and test headset comfort early",
     why: "An XR basic life support build pairs a headset with hand tracking, and its developers ran an expert usability survey.",
+    tierWhy: "this is the simulator you described.",
     refs: ["xr-bls", "lowfi-vr"], cost: 2500, category: "build", tier: "core",
-    costNote: "Headset plus development tools" },
+    basis: "A headset plus development tools." },
 
   { id: "build-screen", when: { build: ["hybrid"] },
     title: "Add a display that learners can read mid-task",
     why: "Place and size the display for glances while hands are busy.",
-    refs: ["he75"], cost: 300, category: "build", tier: "core" },
+    tierWhy: "you chose a live screen, so learners need to be able to read it mid-task.",
+    refs: ["he75"], cost: 300, category: "build", tier: "core",
+    basis: "A small display and mount." },
 
   { id: "build-unsure", when: { build: ["unsure"] },
     title: "Choose the build type that fits your objectives",
     why: "Pick physical, screen, or XR based on what the skill needs (Simulation Design, Criterion 4).",
+    tierWhy: "you need a build type before the rest can be priced.",
     refs: ["inacsl-design", "midas"], cost: 0, category: "build", tier: "core" },
 
-  /* ---------- Skill (what to sense) ---------- */
+  /* ---------- Skill (what to sense). The skill question allows several answers. ---------- */
   { id: "sense-force", when: { skill: ["force"] },
     title: "Measure applied force and timing",
     why: "Resuscitation guidelines recommend feedback devices during skill training.",
-    refs: ["aha-edu", "xr-bls"], cost: 300, category: "sense", tier: "core" },
+    tierWhy: "without it, the simulator cannot measure the skill you chose.",
+    refs: ["aha-edu", "xr-bls"], cost: 300, category: "sense", tier: "core",
+    basis: "Force sensors and electronics. Accurate sensors can cost more." },
 
   { id: "sense-location", when: { skill: ["location"] },
     title: "Track where the tool or hand lands",
     why: "Placement skills need a way to see where the learner aimed versus the target.",
-    refs: ["vmodel"], cost: 600, category: "sense", tier: "core" },
+    tierWhy: "without it, the simulator cannot measure the skill you chose.",
+    refs: ["vmodel"], cost: 600, category: "sense", tier: "core",
+    basis: "Position-tracking sensors." },
 
   { id: "sense-dexterity", when: { skill: ["dexterity"] },
     title: "Track tool motion and grip force",
     why: "A modular trainer did this with commercial sensors for about $200 in parts, not counting instruments.",
-    refs: ["lapkaans"], cost: 200, category: "sense", tier: "core",
-    costNote: "Based on LAPKaans parts cost" },
+    tierWhy: "without it, the simulator cannot measure the skill you chose.",
+    refs: ["lapkaans"], cost: 200, range: [200, 400], category: "sense", tier: "core",
+    basisType: "source", basis: "LAPKaans reported about $200 in parts, not counting the laparoscopic instruments. The upper end is a team estimate." },
 
   { id: "sense-procedure", when: { skill: ["procedure"] },
     title: "Log each step and the order it was done in",
     why: "Procedure skills fail on missed or swapped steps, so record the sequence.",
-    refs: ["lowfi-vr", "inacsl-design"], cost: 300, category: "sense", tier: "core" },
+    tierWhy: "without it, the simulator cannot measure the skill you chose.",
+    refs: ["lowfi-vr", "inacsl-design"], cost: 300, category: "sense", tier: "core",
+    basis: "Step-logging sensors or software." },
 
   { id: "skill-unsure", when: { skill: ["unsure"] },
     title: "Watch an expert do the task and list what to measure",
     why: "A needs assessment shows which part of the skill learners get wrong.",
+    tierWhy: "you need to know what to measure before choosing sensors.",
     refs: ["inacsl-design", "vmodel"], cost: 0, category: "sense", tier: "core" },
 
   /* ---------- Realism ---------- */
   { id: "real-functional", when: { realism: ["functional", "unsure"] },
     title: "Keep realism to what the task needs",
     why: "Matching the task matters more for learning than looking real.",
+    tierWhy: "it costs nothing and keeps realism matched to the task.",
     refs: ["hamstra", "inacsl-design"], cost: 0, category: "realism", tier: "core" },
 
   { id: "real-moderate", when: { realism: ["moderate"] },
     title: "Make the touched surfaces feel real",
     why: "Spend realism where hands and tools make contact, and keep the rest simple.",
+    tierWhy: "realistic touch can help, but realism matched to the task is the minimum the evidence supports.",
     refs: ["hamstra", "harris", "inacsl-design"], cost: 600, category: "realism", tier: "important",
-    costNote: "Skin-like materials" },
+    basis: "Skin-like materials." },
 
   { id: "real-high", when: { realism: ["high"] },
     title: "Add a lifelike look and feel",
     why: "Higher realism costs more but has not been clearly shown to improve learning.",
-    refs: ["hamstra", "issenberg"], cost: 3500, category: "realism", tier: "optional" },
+    tierWhy: "extra realism costs more and has not been clearly shown to improve learning.",
+    refs: ["hamstra", "issenberg"], cost: 3500, category: "realism", tier: "optional",
+    basis: "A full lifelike body and finish." },
 
   /* ---------- Feedback ---------- */
   { id: "fb-live", when: { feedback: ["during", "both"] },
     title: "Give live cues during practice",
     why: "Choose the cue (screen, sound, or vibration) by what the learner can notice mid-task.",
+    tierWhy: "you chose live feedback, and this is what delivers it.",
     refs: ["hatala", "oppici", "he75"], cost: 250, category: "feedback", tier: "core",
-    costNote: "Display, buzzer, or vibration parts" },
+    basis: "A display, buzzer, or vibration parts." },
 
   { id: "fb-alarm", when: { feedback: ["during", "both"] },
     title: "Keep sound cues distinct from real clinical alarms",
     why: "Alarm standards set priorities and sounds that trainees will hear on the job.",
+    tierWhy: "it matters most if your cues use sound near real clinical equipment.",
     refs: ["iec60601-1-8"], cost: 0, category: "feedback", tier: "optional" },
 
   { id: "fb-summary", when: { feedback: ["after", "both"] },
     title: "Give a score or summary after each attempt",
     why: "After-attempt feedback supports debriefing and longer-lasting skills.",
-    refs: ["inacsl-debrief", "hatala"], cost: 150, category: "feedback", tier: "core" },
+    tierWhy: "you chose after-attempt feedback, and this is what delivers it.",
+    refs: ["inacsl-debrief", "hatala"], cost: 150, category: "feedback", tier: "core",
+    basis: "Scoring software and a display." },
 
   { id: "fb-novice", when: { learner: ["novice"], feedback: ["during"] },
     title: "Add a short summary after each attempt for beginners",
     why: "For beginners, feedback after the attempt helped skills last better than live feedback alone.",
-    refs: ["hatala"], cost: 150, category: "feedback", tier: "important" },
+    tierWhy: "it helps beginners keep the skill, but live cues still work alone.",
+    refs: ["hatala"], cost: 150, category: "feedback", tier: "important",
+    basis: "Scoring software and a display." },
 
   { id: "fb-unsure", when: { feedback: ["unsure"] },
     title: "Pick feedback timing by learner level and goal",
     why: "No single feedback type is best; it depends on the task and the learner.",
+    tierWhy: "you need to pick feedback timing before you can build it.",
     refs: ["hatala", "oppici"], cost: 0, category: "feedback", tier: "core" },
 
   { id: "he75-check", when: { feedback: ["during", "both", "unsure"] },
     title: "Check displays, sounds, and controls against human factors guidance",
     why: "Design guidance for displays, alarms, and controls on medical devices.",
+    tierWhy: "it is design guidance, not a rule for training simulators, but it helps avoid hard-to-use displays and alarms.",
     refs: ["he75"], cost: 0, category: "standards", tier: "important",
-    costNote: "Paid standard; check UM library access" }
+    freeAlt: { title: "Check U-M library access before buying HE75", refs: [],
+      adds: "HE75 adds detailed design rules for displays, sounds, and controls. The free FDA guidance covers testing, not these design details." } }
 ];
+
 
 /* Categories: label and color used in the cost bar. */
 const CATEGORIES = {
@@ -388,6 +453,19 @@ const TEAM = {
 };
 
 /* Example answers for the "see an example" button (neonatal PPV trainer). */
-const EXAMPLE_ANSWERS = { learner: "novice", purpose: "practice", build: "physical", base: "existing", skill: "force", realism: "moderate", feedback: "both" };
+const EXAMPLE_ANSWERS = { learner: "novice", purpose: "practice", build: "physical", base: "existing", skill: ["force"], realism: "moderate", feedback: "both" };
 
-window.SIMTOOL = { ASSUMPTIONS, BUDGET_LEVELS, BUDGET_CHIPS, QUESTIONS, TITLE_PARTS, RECOMMENDATIONS, CATEGORIES, HARDWARE_CATEGORIES, REFERENCES, EXAMPLE_ANSWERS, TEAM };
+/* Short explanations shown when users point at or tap these terms. */
+const GLOSSARY = {
+  "no-cost": "This step takes your team’s time but no money. You can still type a cost if it needs one.",
+  "paid": "You have to buy this standard, or get it through a library, to read it in full. Items that cite one list a free option where one exists.",
+  "free": "Free to read online.",
+  "library": "Usually free through a university library, such as U-M Library.",
+  "human-factors": "Human factors is designing displays, sounds, and controls so people can use them easily and safely, even under stress.",
+  "core": "Must do: the plan does not work without it. The budget check never drops these.",
+  "important": "Should do: strongly recommended, but the budget check drops these first if money is short.",
+  "optional": "Nice to have: helpful extras. The budget check drops these first.",
+  "range": "A rough low and high for what this could cost. Your real cost depends on what you buy and where."
+};
+
+window.SIMTOOL = { ASSUMPTIONS, BUDGET_LEVELS, BUDGET_CHIPS, QUESTIONS, TITLE_PARTS, RECOMMENDATIONS, CATEGORIES, HARDWARE_CATEGORIES, REFERENCES, EXAMPLE_ANSWERS, TEAM, GLOSSARY };

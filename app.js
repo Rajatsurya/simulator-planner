@@ -16,6 +16,7 @@
     returnTo: null,       // screen to return to after an edit
     budgetFits: null,     // true | false | null
     budget: null,         // number
+    costOverrides: {},    // item id -> the user's own cost
     test: { started: null, events: [], edits: 0 }
   };
 
@@ -23,20 +24,24 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   /* ---------------- rules ---------------- */
+  /* An answer is one option id, or a list of ids for a multi-select question. */
+  const asList = (v) => (Array.isArray(v) ? v : v ? [v] : []);
+  const isAnswered = (v) => asList(v).length > 0;
   function matches(when, answers) {
     if (!when) return true;
-    return Object.keys(when).every((k) => when[k].includes(answers[k]));
+    return Object.keys(when).every((k) => asList(answers[k]).some((v) => when[k].includes(v)));
   }
   function visibleQuestions(answers) {
     return C.QUESTIONS.filter((q) => matches(q.showIf, answers));
   }
   function questionById(id) { return C.QUESTIONS.find((q) => q.id === id); }
   function optionLabel(qid, oid, field = "short") {
-    const q = questionById(qid); const o = q && q.options.find((x) => x.id === oid);
-    return o ? o[field] : "";
+    const q = questionById(qid);
+    return asList(oid).map((id) => { const o = q && q.options.find((x) => x.id === id); return o ? o[field] : ""; })
+      .filter(Boolean).join(" + ");
   }
   function allAnswered(answers) {
-    return visibleQuestions(answers).every((q) => answers[q.id]);
+    return visibleQuestions(answers).every((q) => isAnswered(answers[q.id]));
   }
   function pruneHidden(answers) {
     const vis = new Set(visibleQuestions(answers).map((q) => q.id));
@@ -47,26 +52,46 @@
     const items = C.RECOMMENDATIONS.filter((r) => matches(r.when, answers)).map((r) => {
       let tier = r.tier;
       (r.tierWhen || []).forEach((tw) => { if (matches(tw.when, answers)) tier = tw.tier; });
-      return { ...r, tier, dropped: false, amount: typeof r.cost === "number" ? r.cost : 0 };
+      const base = typeof r.cost === "number" ? r.cost : 0;
+      const edited = Object.prototype.hasOwnProperty.call(state.costOverrides, r.id);
+      return { ...r, tier, dropped: false, base, edited, amount: edited ? state.costOverrides[r.id] : base };
     });
     recomputeUpkeep(items);
     return items;
   }
+  const round10 = (v) => Math.round(v / 10) * 10;
   function recomputeUpkeep(items) {
-    const hw = items.filter((i) => !i.dropped && C.HARDWARE_CATEGORIES.includes(i.category))
-      .reduce((s, i) => s + i.amount, 0);
+    const hw = items.filter((i) => !i.dropped && C.HARDWARE_CATEGORIES.includes(i.category));
+    const share = C.ASSUMPTIONS.upkeepShareOfHardware;
     items.forEach((i) => {
-      if (i.cost === "upkeep") i.amount = Math.round((hw * C.ASSUMPTIONS.upkeepShareOfHardware) / 10) * 10;
+      if (i.cost !== "upkeep") return;
+      i.base = round10(hw.reduce((s, h) => s + h.amount, 0) * share);
+      if (!i.edited) i.amount = i.base;
+      i.hwRange = [hw.reduce((s, h) => s + itemRange(h)[0], 0) * share, hw.reduce((s, h) => s + itemRange(h)[1], 0) * share].map(round10);
     });
   }
+  /* Low and high estimate for one item. A number the user typed has no range. */
+  function itemRange(i) {
+    const A = C.ASSUMPTIONS;
+    if (i.edited) return [i.amount, i.amount];
+    if (i.range) return i.range;
+    if (i.cost === "upkeep") return i.hwRange || [i.amount, i.amount];
+    if (i.participants) return [i.participants * A.incentiveLow, i.participants * A.incentiveHigh];
+    if (!i.amount) return [0, 0];
+    return [round10(i.amount * A.rangeLow), round10(i.amount * A.rangeHigh)];
+  }
+  function totalRange(items) {
+    return items.filter((i) => !i.dropped).reduce((r, i) => { const [lo, hi] = itemRange(i); return [r[0] + lo, r[1] + hi]; }, [0, 0]);
+  }
+  const rangeText = ([lo, hi]) => (lo === hi ? money.format(lo) : `${money.format(lo)}–${money.format(hi)}`);
   const total = (items) => items.filter((i) => !i.dropped).reduce((s, i) => s + i.amount, 0);
 
   /* Lowest budget a plan can run on: its must-do (core) items, which are never dropped. */
   const coreItems = (answers) => buildPlan(answers).filter((i) => i.tier === "core" && i.amount > 0);
   const minimumBudget = (answers) => coreItems(answers).reduce((s, i) => s + i.amount, 0);
   /* Lowest budget for ANY plan: must-do items every plan includes, whatever the answers. */
-  const absoluteFloor = () => C.RECOMMENDATIONS.filter((r) => !r.when && r.tier === "core" && typeof r.cost === "number")
-    .reduce((s, r) => s + r.cost, 0);
+  const absoluteFloor = () => buildPlan({}).filter((i) => !i.when && i.tier === "core")
+    .reduce((s, i) => s + i.amount, 0);
   /* Split a set of items into building, testing, and standards money. */
   function costSplit(items) {
     const s = { build: 0, testing: 0, standards: 0 };
@@ -143,6 +168,8 @@
     go("report");
   }
   function choose(qid, oid) {
+    const q = questionById(qid);
+    if (q.multi) return toggle(q, oid);
     const changed = state.answers[qid] && state.answers[qid] !== oid;
     if (changed) state.test.edits++;
     state.answers[qid] = oid;
@@ -152,6 +179,27 @@
     renderStage(true);
     setTimeout(() => nextAfter(qid), reduceMotion ? 0 : 260);
   }
+  /* Multi-select: "Not sure" clears the others; any other answer clears "Not sure". */
+  function toggle(q, oid) {
+    let list = asList(state.answers[q.id]).slice();
+    const had = list.length > 0;
+    if (oid === "unsure") list = list.includes("unsure") ? [] : ["unsure"];
+    else {
+      list = list.filter((v) => v !== "unsure");
+      list = list.includes(oid) ? list.filter((v) => v !== oid) : list.concat(oid);
+      list.sort((x, y) => q.options.findIndex((o) => o.id === x) - q.options.findIndex((o) => o.id === y));
+    }
+    if (list.length) state.answers[q.id] = list; else delete state.answers[q.id];
+    if (had) { state.test.edits++; state.budgetFits = null; state.budget = null; }
+    log("answer", { question: q.id, answer: list, changed: had });
+    $("#path").innerHTML = renderPath();
+    renderStage(true);
+  }
+  function continueMulti() {
+    if (!isAnswered(state.answers[state.qid])) return;
+    nextAfter(state.qid);
+  }
+
   function editQuestion(qid) {
     if (["report", "budget", "budgetReport", "done"].includes(state.screen)) state.returnTo = "report";
     log("edit-open", { question: qid });
@@ -196,7 +244,7 @@
             <button class="btn btn-primary" data-act="start">Start</button>
             <button class="btn btn-quiet" data-act="example">See an example: neonatal PPV trainer</button>
           </div>
-          <p class="intro-fine">Takes about two minutes. Costs are planning estimates, not quotes.</p>
+          <p class="intro-fine">Takes about two minutes. Costs are planning estimates, not quotes, and you can change any of them.</p>
         </div>
         ${teamHTML()}
       </div>
@@ -220,28 +268,43 @@
     const coreCount = C.QUESTIONS.filter((x) => !x.showIf).length;
     const stepText = q.showIf ? "Follow-up question" : `Question ${vis.filter((x) => !x.showIf).findIndex((x) => x.id === qid) + 1} of ${coreCount}`;
     const keys = "abcdefg";
+    const role = q.multi ? "checkbox" : "radio";
     const opts = q.options.map((o, i) => {
-      const sel = state.answers[qid] === o.id;
-      return `<button class="opt ${o.id === "unsure" ? "opt-unsure" : ""} ${sel ? "is-selected" : ""}" role="radio" aria-checked="${sel}" data-q="${qid}" data-o="${o.id}">
+      const sel = asList(state.answers[qid]).includes(o.id);
+      return `<button class="opt ${q.multi ? "opt-multi" : ""} ${o.id === "unsure" ? "opt-unsure" : ""} ${sel ? "is-selected" : ""}" role="${role}" aria-checked="${sel}" data-q="${qid}" data-o="${o.id}">
         <span class="opt-inner"><span class="opt-key" aria-hidden="true">${keys[i].toUpperCase()}</span>
         <span class="opt-text"><span class="opt-label">${esc(o.label)}</span><span class="opt-hint">${esc(o.hint)}</span></span></span></button>`;
     }).join("");
     const backBtn = idx > 0 ? `<button class="btn btn-quiet" data-act="back">Back</button>` : `<button class="btn btn-quiet" data-act="home">Back</button>`;
     const returnBtn = state.returnTo && allAnswered(state.answers) ? `<button class="btn btn-quiet" data-act="return">Back to plan</button>` : "";
+    const continueBtn = q.multi ? `<button class="btn btn-primary" data-act="continue" ${isAnswered(state.answers[qid]) ? "" : "disabled"}>Continue</button>` : "";
+    const tipText = q.multi
+      ? `Tip: press ${keys.slice(0, q.options.length).toUpperCase().split("").join(", ")} to select, Enter to continue`
+      : `Tip: press ${keys.slice(0, q.options.length).toUpperCase().split("").join(", ")} to answer`;
     return `<div class="question">
       <p class="q-step">${stepText}</p>
       <h2 class="q-title" id="q-title">${esc(q.title)}</h2>
       <p class="q-help">${esc(q.help)}</p>
-      <div class="opts" role="radiogroup" aria-labelledby="q-title">${opts}</div>
-      <div class="q-nav">${backBtn}${returnBtn}<span class="q-tip">Tip: press ${keys.slice(0, q.options.length).toUpperCase().split("").join(", ")} to answer</span></div>
+      <div class="opts" role="${q.multi ? "group" : "radiogroup"}" aria-labelledby="q-title">${opts}</div>
+      <div class="q-nav">${continueBtn}${backBtn}${returnBtn}<span class="q-tip">${tipText}</span></div>
     </div>`;
   }
 
   function reportTitle(answers) {
     const b = C.TITLE_PARTS.build[answers.build] || "Training simulator";
-    const s = C.TITLE_PARTS.skill[answers.skill] || "";
+    const skills = asList(answers.skill);
+    const s = skills.length > 1 ? "for several skills" : C.TITLE_PARTS.skill[skills[0]] || "";
     return `${b} ${s}`.trim();
   }
+
+  /* A term with a short explanation on hover, focus, or tap. */
+  function tip(label, key, cls = "") {
+    const text = C.GLOSSARY && C.GLOSSARY[key];
+    if (!text) return esc(label);
+    return `<span class="tip ${cls}" tabindex="0">${esc(label)}<span class="tip-box" role="tooltip">${esc(text)}</span></span>`;
+  }
+  /* Escape text, then add explanations to known terms such as "human factors". */
+  const withTips = (s) => esc(s).replace(/human factors/i, (m) => tip(m, "human-factors"));
 
   function rulerHTML(items, budget) {
     const t = total(items);
@@ -270,6 +333,7 @@
     const addRef = (k) => { if (!refOrder.includes(k) && C.REFERENCES[k]) refOrder.push(k); };
     TIER_ORDER.forEach((tier) => items.filter((i) => i.tier === tier).forEach((i) => {
       i.refs.forEach(addRef); if (i.dropped && i.swapTo) i.swapTo.refs.forEach(addRef);
+      if (i.freeAlt) i.freeAlt.refs.forEach(addRef);
     }));
     const refNo = (k) => refOrder.indexOf(k) + 1;
     const refChips = (refs) => refs.filter((k) => C.REFERENCES[k]).map((k) => `<a class="ref-chip" href="#ref-${kind}-${refNo(k)}" title="${esc(C.REFERENCES[k].title)}">${refNo(k)}</a>`).join("");
@@ -284,25 +348,40 @@
             ? `<p class="drop-note">Swapped to fit budget: ${esc(i.swapTo.title)} ${refChips(i.swapTo.refs)}</p>`
             : `<p class="drop-note">Dropped to fit budget. Add back when funding allows.</p>`;
         }
-        const amount = i.dropped && i.swapTo ? `<s>${money.format(i.amount)}</s> $0` : i.amount ? money.format(i.amount) : "No direct cost";
+        const tw = typeof i.tierWhy === "object" ? i.tierWhy[i.tier] : i.tierWhy;
+        const tierLine = tw ? `<p class="item-tier"><b>${TIERS[i.tier]} because</b> ${esc(tw)}</p>` : "";
+        let basisLine = "";
+        if (i.edited) {
+          basisLine = `<p class="item-basis"><span class="basis-tag basis-user">Your number</span> Our estimate was ${money.format(i.base)}${i.base ? ` (likely ${rangeText(itemRange({ ...i, edited: false, amount: i.base }))})` : ""}. <button class="link-btn no-print" data-reset-cost="${i.id}">Use our estimate</button></p>`;
+        } else if (i.amount > 0 || i.basis) {
+          const src = i.basisType === "source";
+          const r = itemRange(i);
+          basisLine = `<p class="item-basis"><span class="basis-tag ${src ? "basis-source" : "basis-team"}">${src ? "From a source" : "Team estimate"}</span> ${esc(i.basis || "Team estimate.")}${r[0] !== r[1] ? ` ${tip("Likely " + rangeText(r) + ".", "range")}` : ""}</p>`;
+        }
+        const freeAlt = i.freeAlt ? `<p class="free-alt"><b>Free option:</b> ${esc(i.freeAlt.title)} ${refChips(i.freeAlt.refs)}<br><span>${esc(i.freeAlt.adds)}</span></p>` : "";
+        const paid = i.refs.length && i.refs.every((k) => C.REFERENCES[k] && C.REFERENCES[k].access === "paid") ? ` ${tip("Paid standard", "paid", "paid-flag")}` : "";
+        const showInput = !(i.dropped && i.swapTo);
+        const costCell = showInput
+          ? `<label class="cost-edit ${i.edited ? "is-edited" : ""}"><span class="sr-only">Cost of: ${esc(i.title)}</span><span aria-hidden="true">$</span><input class="cost-input" data-cost="${i.id}" inputmode="numeric" autocomplete="off" value="${i.amount}" title="Type your own cost"></label>${!i.amount && !i.edited ? `<small>${tip("No direct cost", "no-cost", "tip-right")}</small>` : ""}`
+          : `<s>${money.format(i.amount)}</s> $0`;
         return `<li class="item tier-${i.tier} ${i.dropped ? "is-dropped" : ""}">
-          <div class="item-body"><p class="item-title">${esc(i.title)}</p><p class="item-why">${esc(i.why)} <span class="item-refs">${refChips(i.refs)}</span></p>${dropNote}</div>
-          <div class="item-cost">${amount}${i.costNote ? `<small>${esc(i.costNote)}</small>` : ""}</div></li>`;
+          <div class="item-body"><p class="item-title">${withTips(i.title)}${paid}</p><p class="item-why">${withTips(i.why)} <span class="item-refs">${refChips(i.refs)}</span></p>${tierLine}${basisLine}${freeAlt}${dropNote}</div>
+          <div class="item-cost">${costCell}</div></li>`;
       }).join("");
-      return `<section class="tier-group tier-${tier}"><h3 class="tier-head"><span class="tier-badge">${TIERS[tier]}</span><span class="tier-count">${list.filter((i) => !i.dropped).length} of ${list.length}</span></h3><ol class="items">${rows}</ol></section>`;
+      return `<section class="tier-group tier-${tier}"><h3 class="tier-head">${tip(TIERS[tier], tier, "tier-badge")}<span class="tier-count">${list.filter((i) => !i.dropped).length} of ${list.length}</span></h3><ol class="items">${rows}</ol></section>`;
     }).join("");
 
     const refs = refOrder.map((k, n) => {
       const r = C.REFERENCES[k];
-      return `<li id="ref-${kind}-${n + 1}"><span class="ref-n">${n + 1}</span><span><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a>. ${esc(r.publisher)}, ${esc(r.date)}. <em class="access access-${r.access}">${r.access === "paid" ? "Paid" : r.access === "free" ? "Free" : "Library"}</em></span></li>`;
+      return `<li id="ref-${kind}-${n + 1}"><span class="ref-n">${n + 1}</span><span><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a>. ${esc(r.publisher)}, ${esc(r.date)}. ${tip(r.access === "paid" ? "Paid" : r.access === "free" ? "Free" : "Library", r.access, "access access-" + r.access)}</span></li>`;
     }).join("");
 
     const chips = visibleQuestions(state.answers).map((q) => `<li><button class="answer-chip" data-edit="${q.id}" title="Change: ${esc(q.title)}">${esc(optionLabel(q.id, state.answers[q.id]))}</button></li>`).join("");
-    const unsureCount = visibleQuestions(state.answers).filter((q) => state.answers[q.id] === "unsure").length;
+    const unsureCount = visibleQuestions(state.answers).filter((q) => asList(state.answers[q.id]).includes("unsure")).length;
     const t = total(items);
     const today = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
 
-    return `<article class="sheet sheet-${kind}" aria-label="${kind === "budget" ? "Budget plan" : "Full plan"}">
+    return `<article class="sheet sheet-${kind} ${items.length >= 20 ? "sheet-dense" : ""}" aria-label="${kind === "budget" ? "Budget plan" : "Full plan"}">
       <div class="sheet-tab">${kind === "budget" ? (total(items) > budget ? "Budget too low" : `Budget plan: ${esc(level.name)} budget`) : "Full plan"}</div>
       <header class="sheet-head">
         <h2 class="sheet-title">${esc(reportTitle(state.answers))}</h2>
@@ -312,15 +391,25 @@
       ${banner || ""}
       <section class="cost-block">
         <div class="cost-figure"><span class="cost-label">${kind === "budget" ? (t > budget ? "Lowest possible cost" : "Budget plan cost") : "Estimated cost"}</span><strong class="cost-num">${money.format(t)}</strong>
+        <span class="cost-range">${tip("Likely " + rangeText(totalRange(items)), "range")}</span>
         <span class="cost-split">${splitText(items)}</span>
         <span class="cost-sub">${kind === "budget" ? `Your budget: ${money.format(budget)} (${esc(level.name)}, ${levelRangeText(level)})` : "Planning estimate following every recommendation"}</span></div>
         <div class="cost-ruler">${rulerHTML(items, budget)}</div>
       </section>
+      <p class="cost-hint no-print"><b>These numbers are starting points.</b> Each item says where its cost comes from. If you already own parts or found them cheaper, type your own number over any cost.${Object.keys(state.costOverrides).length ? ` <button class="link-btn" data-act="reset-costs">Use all our estimates again</button>` : ""}</p>
+      ${paidNote(items)}
       ${unsureCount ? `<p class="partial-note">You answered “Not sure” ${unsureCount === 1 ? "once" : unsureCount + " times"}. Those answers add a first step instead of a cost, so the estimate may rise once you decide.</p>` : ""}
       <div class="groups">${groups}</div>
       <section class="refs"><h3>References</h3><ol class="ref-list">${refs}</ol></section>
-      <p class="fine">Costs are team planning estimates for parts, test incentives, and paid standards. Incentives are estimates; your IRB sets the actual amount. Costs exclude your team’s time. Edit them in config.js. Simulator Standards Planner, DESCI 599, University of Michigan.</p>
+      <p class="fine">Costs are team planning estimates for parts, test incentives, and paid standards, unless marked as your number or from a source. Incentives are estimates; your IRB sets the actual amount. Costs exclude your team’s time. Simulator Standards Planner, DESCI 599, University of Michigan.</p>
     </article>`;
+  }
+
+  function paidNote(items) {
+    const paid = [];
+    items.forEach((i) => i.refs.forEach((k) => { const r = C.REFERENCES[k]; if (r && r.access === "paid" && !paid.includes(r.short)) paid.push(r.short); }));
+    if (!paid.length) return "";
+    return `<p class="paid-note">This plan draws on ${paid.length} ${tip(paid.length > 1 ? "paid standards" : "paid standard", "paid")} (${esc(paid.join(", "))}). You do not need to buy them to start: each item gives the main point, and items list a free option where one exists.</p>`;
   }
 
   function reportScreenHTML() {
@@ -374,7 +463,8 @@
     if (state.answers.build === "xr") tips.push("try a screen-based version first");
     if (state.answers.purpose === "assess") tips.push("use it for practice first and add testing later");
     if (state.answers.realism === "high") tips.push("lower realism to what the task needs");
-    if (["location"].includes(state.answers.skill)) tips.push("check whether a simpler sensor can show placement");
+    if (asList(state.answers.skill).includes("location")) tips.push("check whether a simpler sensor can show placement");
+    if (asList(state.answers.skill).length > 1) tips.push("start with the one skill that matters most");
     const headline = budget < floor
       ? `${money.format(budget)} is below what any simulator plan needs. The lowest budget for this plan is ${money.format(min)}.`
       : `${money.format(budget)} is not enough for this plan. The lowest budget that works is ${money.format(min)}.`;
@@ -386,7 +476,7 @@
       <p class="min-why">The minimum is set by the must-do items. The tool never drops these, because the standards and studies below call for them.</p>
       ${testing.length ? `<p class="min-group">Testing the standards require: <b>${money.format(sum(testing))}</b></p><ul class="min-list">${testing.map(row).join("")}</ul>` : ""}
       ${building.length ? `<p class="min-group">Building what you described: <b>${money.format(sum(building))}</b></p><ul class="min-list">${building.map(row).join("")}</ul>` : ""}
-      <p class="min-note">Testing costs are participant incentives at $${C.ASSUMPTIONS.incentivePerParticipant} each. This is an estimate: your IRB sets the actual amount, and it may be lower or none.</p>
+      <p class="min-note">Testing costs are participant incentives at $${C.ASSUMPTIONS.incentivePerParticipant} each. This is an estimate: your IRB sets the actual amount, and it may be lower or none. If you already own parts or know your real prices, type them over the costs below; the minimum updates.</p>
       <p>${tips.length ? `To lower the minimum, you could ${tips.join(", or ")}. Select an answer above to change it.` : "To lower the minimum, select an answer above and pick a simpler build, sensor, or feedback option, or plan a smaller first version."}</p>
     </div>`;
   }
@@ -475,10 +565,13 @@
     if (el.dataset.o) return choose(el.dataset.q, el.dataset.o);
     if (el.dataset.edit) return editQuestion(el.dataset.edit);
     if (el.dataset.goto) return go(el.dataset.goto === "budget" ? "budget" : (state.budgetFits === true ? "done" : "report"));
+    if (el.dataset.resetCost) { delete state.costOverrides[el.dataset.resetCost]; log("cost-reset", { item: el.dataset.resetCost }); return renderStage(true); }
     if (el.dataset.budget) { const i = $("#budget-input"); i.value = el.dataset.budget; i.dispatchEvent(new Event("input")); return; }
     switch (el.dataset.act) {
       case "start": log("start"); return startQuestions();
-      case "example": Object.assign(state.answers, C.EXAMPLE_ANSWERS); pruneHidden(state.answers); log("example"); return go("report");
+      case "continue": return continueMulti();
+      case "reset-costs": state.costOverrides = {}; log("cost-reset", { item: "all" }); return renderStage(true);
+      case "example": state.answers = JSON.parse(JSON.stringify(C.EXAMPLE_ANSWERS)); pruneHidden(state.answers); log("example"); return go("report");
       case "back": { const vis = visibleQuestions(state.answers); const i = vis.findIndex((q) => q.id === state.qid); return go("question", vis[i - 1].id); }
       case "home": return go("intro");
       case "return": { const r = state.returnTo || "report"; state.returnTo = null; return go(r); }
@@ -487,16 +580,30 @@
       case "fits-yes": state.budgetFits = true; state.budget = null; log("budget", { fits: true }); return go("done");
       case "fits-no": state.budgetFits = false; return renderStage(true);
       case "download": return download(el.dataset.kind);
-      case "restart": state.answers = {}; state.budget = null; state.budgetFits = null; state.returnTo = null; log("restart"); return go("intro");
+      case "restart": state.answers = {}; state.costOverrides = {}; state.budget = null; state.budgetFits = null; state.returnTo = null; log("restart"); return go("intro");
       case "export-log": return exportLog();
     }
   });
   document.addEventListener("keydown", (e) => {
+    if (e.target.matches && e.target.matches(".cost-input") && e.key === "Enter") { e.preventDefault(); e.target.blur(); return; }
     if (state.screen !== "question" || e.metaKey || e.ctrlKey || e.altKey) return;
     if (/input|textarea/i.test(document.activeElement.tagName)) return;
-    const i = "abcdefg".indexOf(e.key.toLowerCase());
     const q = questionById(state.qid);
+    if (q.multi && e.key === "Enter" && !/button/i.test(document.activeElement.tagName)) { e.preventDefault(); return continueMulti(); }
+    const i = "abcdefg".indexOf(e.key.toLowerCase());
     if (i >= 0 && q.options[i]) { e.preventDefault(); choose(q.id, q.options[i].id); }
+  });
+  /* A cost the user types replaces our estimate for that item. Empty restores ours. */
+  document.addEventListener("change", (e) => {
+    const input = e.target.closest && e.target.closest(".cost-input"); if (!input) return;
+    const id = input.dataset.cost;
+    const raw = String(input.value).replace(/[^0-9.]/g, "");
+    if (raw === "") delete state.costOverrides[id];
+    else state.costOverrides[id] = Math.max(0, Math.round(Number(raw)));
+    log("cost-edit", { item: id, value: raw === "" ? null : state.costOverrides[id] });
+    const y = window.scrollY;
+    renderStage(true);
+    window.scrollTo(0, y);
   });
 
   function download(kind) {
@@ -511,7 +618,7 @@
     const data = {
       tool: "Simulator Standards Planner", exportedAt: new Date().toISOString(),
       totalSeconds: state.test.started ? ((Date.now() - state.test.started) / 1000).toFixed(1) : null,
-      answerChanges: state.test.edits, answers: state.answers, budget: state.budget, budgetFits: state.budgetFits,
+      answerChanges: state.test.edits, answers: state.answers, costOverrides: state.costOverrides, budget: state.budget, budgetFits: state.budgetFits,
       ease, liked: ($("#fb-liked") || {}).value || "", confusing: ($("#fb-confusing") || {}).value || "",
       events: state.test.events
     };

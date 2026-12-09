@@ -404,13 +404,13 @@ const RECOMMENDATIONS = [
 
 /* Categories: label and color used in the cost bar. */
 const CATEGORIES = {
-  build:     { label: "Build",            color: "#14535B" },
-  realism:   { label: "Realism",          color: "#3E8C93" },
-  sense:     { label: "Sensing",          color: "#7FB7B5" },
-  feedback:  { label: "Feedback",         color: "#B9D9D3" },
-  testing:   { label: "Testing",          color: "#C98A0B" },
-  standards: { label: "Standards",        color: "#E7C07A" },
-  upkeep:    { label: "Upkeep",           color: "#8C8C7A" }
+  build:     { label: "Build",            color: "#00274C" },
+  realism:   { label: "Realism",          color: "#2F65A7" },
+  sense:     { label: "Sensing",          color: "#7FA2CE" },
+  feedback:  { label: "Feedback",         color: "#C4D6EC" },
+  testing:   { label: "Testing",          color: "#FFCB05" },
+  standards: { label: "Standards",        color: "#FFE38A" },
+  upkeep:    { label: "Upkeep",           color: "#8A94A3" }
 };
 /* Categories that count as hardware for the upkeep percentage. */
 const HARDWARE_CATEGORIES = ["build", "realism", "sense", "feedback"];
